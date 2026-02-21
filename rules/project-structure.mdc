@@ -1,0 +1,147 @@
+---
+description: File organization, co-location patterns, feature-based structure, lib/ conventions, and naming standards for Next.js 15 projects
+alwaysApply: true
+---
+
+# Project Structure for Next.js 15
+
+## Recommended Directory Layout
+
+```
+src/
+  app/                        # App Router routes
+    (auth)/                   # Auth route group
+      login/page.tsx
+      register/page.tsx
+    (marketing)/              # Marketing route group
+      page.tsx                # Home page
+      about/page.tsx
+      blog/
+        page.tsx
+        [slug]/page.tsx
+    (dashboard)/              # Dashboard route group
+      dashboard/
+        page.tsx
+        layout.tsx
+        loading.tsx
+        error.tsx
+        settings/page.tsx
+    api/                      # API route handlers
+      webhooks/route.ts
+    layout.tsx                # Root layout
+    not-found.tsx             # Global 404
+    global-error.tsx          # Global error boundary
+  components/                 # Shared components
+    ui/                       # Primitive UI components (Button, Input, Card)
+    forms/                    # Form components
+    layout/                   # Layout components (Header, Footer, Sidebar)
+  lib/                        # Shared utilities
+    db.ts                     # Database client
+    auth.ts                   # Auth configuration
+    utils.ts                  # General utilities (cn, formatDate, etc.)
+    validations.ts            # Shared Zod schemas
+    constants.ts              # App-wide constants
+  hooks/                      # Custom React hooks (client-side)
+  types/                      # TypeScript type definitions
+  styles/                     # Global styles
+    globals.css
+  actions/                    # Server actions
+  config/                     # App configuration
+```
+
+## Key Organizational Rules
+
+### 1. Use `src/` directory
+Always place application code in `src/` to separate it from config files at the root (`next.config.ts`, `tailwind.config.ts`, `tsconfig.json`).
+
+### 2. Co-locate route-specific code
+Components, utilities, and types used only by a specific route should live near that route:
+
+```
+app/dashboard/
+  page.tsx
+  _components/              # Underscore prefix: ignored by router
+    DashboardChart.tsx
+    DashboardStats.tsx
+  _lib/
+    dashboard-utils.ts
+```
+
+### 3. Feature-based organization for shared components
+Group components by feature, not by type:
+
+```
+components/
+  auth/
+    LoginForm.tsx
+    RegisterForm.tsx
+    AuthProvider.tsx
+  posts/
+    PostCard.tsx
+    PostList.tsx
+    PostEditor.tsx
+  ui/                         # Generic, reusable primitives
+    Button.tsx
+    Input.tsx
+    Card.tsx
+    Dialog.tsx
+```
+
+### 4. Naming Conventions
+
+| Item | Convention | Example |
+|------|-----------|---------|
+| Components | PascalCase | `UserProfile.tsx` |
+| Hooks | camelCase with `use` prefix | `useAuth.ts` |
+| Utilities | camelCase | `formatDate.ts` |
+| Types | PascalCase | `User.ts` or in `types/` |
+| Constants | UPPER_SNAKE_CASE | `MAX_FILE_SIZE` |
+| Route files | lowercase (Next.js convention) | `page.tsx`, `layout.tsx` |
+| Server actions | camelCase verb phrases | `createPost.ts`, `updateUser.ts` |
+
+### 5. Server Actions Organization
+
+```
+actions/
+  posts.ts           # createPost, updatePost, deletePost
+  users.ts           # updateProfile, deleteAccount
+  auth.ts            # signIn, signUp, signOut
+```
+
+Each file uses `'use server'` at the top and exports related actions.
+
+### 6. Database and Data Access
+
+```
+lib/
+  db.ts              # Prisma/Drizzle client instance
+  data/
+    posts.ts         # getPost, getPosts, getPostBySlug
+    users.ts         # getUser, getUserByEmail
+```
+
+Keep data access functions separate from server actions. Actions mutate; data functions read.
+
+## Files That Belong at the Root
+
+```
+/
+  next.config.ts
+  tailwind.config.ts
+  tsconfig.json
+  middleware.ts           # MUST be at root (or src/ root)
+  .env.local
+  .env
+  .eslintrc.json
+```
+
+## Rules
+
+1. **Use `src/` directory** -- Keeps root clean for config files only.
+2. **Co-locate route-specific code** -- Use `_components/` and `_lib/` folders in route segments.
+3. **Shared code goes in `src/components/`, `src/lib/`, `src/hooks/`** -- Not inside `app/`.
+4. **One component per file** -- Export a single default component per file.
+5. **Index files are optional** -- Use `components/ui/Button.tsx`, not `components/ui/Button/index.tsx` unless the component has multiple sub-files.
+6. **Keep `app/` clean** -- Only Next.js special files (`page`, `layout`, `loading`, `error`, `route`) and route folders.
+7. **Use absolute imports** -- Configure `@/` alias in `tsconfig.json`: `"@/*": ["./src/*"]`.
+8. **Environment variables** -- Prefix client-side vars with `NEXT_PUBLIC_`. Never expose server secrets to the client.

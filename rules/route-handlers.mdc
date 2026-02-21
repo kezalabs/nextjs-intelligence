@@ -1,0 +1,180 @@
+---
+description: API route handlers in app directory with route.ts, HTTP methods, NextRequest/NextResponse, caching, and CORS
+alwaysApply: false
+---
+
+# Route Handlers in Next.js 15
+
+## Basics
+
+Route handlers live in `app/` directory as `route.ts` files. They replace the Pages Router `pages/api/` pattern.
+
+```
+app/
+  api/
+    users/
+      route.ts          → /api/users
+      [id]/
+        route.ts        → /api/users/:id
+```
+
+**Important**: `route.ts` and `page.tsx` cannot coexist in the same route segment.
+
+## HTTP Method Exports
+
+Export named functions matching HTTP methods:
+
+```tsx
+import { NextRequest, NextResponse } from 'next/server'
+
+export async function GET(request: NextRequest) {
+  const users = await db.user.findMany()
+  return NextResponse.json(users)
+}
+
+export async function POST(request: NextRequest) {
+  const body = await request.json()
+  const user = await db.user.create({ data: body })
+  return NextResponse.json(user, { status: 201 })
+}
+
+export async function PUT(request: NextRequest) {
+  const body = await request.json()
+  const user = await db.user.update({ where: { id: body.id }, data: body })
+  return NextResponse.json(user)
+}
+
+export async function DELETE(request: NextRequest) {
+  const { searchParams } = request.nextUrl
+  const id = searchParams.get('id')
+  await db.user.delete({ where: { id } })
+  return NextResponse.json({ success: true })
+}
+
+// Also supported: PATCH, HEAD, OPTIONS
+```
+
+## Dynamic Route Parameters
+
+In Next.js 15, route params are a Promise:
+
+```tsx
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params
+  const user = await db.user.findUnique({ where: { id } })
+
+  if (!user) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
+  return NextResponse.json(user)
+}
+```
+
+## Request Parsing
+
+```tsx
+export async function POST(request: NextRequest) {
+  // JSON body
+  const body = await request.json()
+
+  // Form data
+  const formData = await request.formData()
+
+  // URL search params
+  const { searchParams } = request.nextUrl
+  const query = searchParams.get('q')
+
+  // Headers
+  const authHeader = request.headers.get('authorization')
+
+  // Cookies
+  const token = request.cookies.get('session')?.value
+}
+```
+
+## Response Patterns
+
+```tsx
+// JSON response
+return NextResponse.json({ data }, { status: 200 })
+
+// Redirect
+return NextResponse.redirect(new URL('/login', request.url))
+
+// Custom headers
+return new NextResponse(body, {
+  status: 200,
+  headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="data.csv"' },
+})
+
+// Streaming response
+const stream = new ReadableStream({
+  async start(controller) {
+    controller.enqueue(new TextEncoder().encode('chunk 1'))
+    controller.close()
+  },
+})
+return new NextResponse(stream)
+```
+
+## Caching
+
+Route handlers with `GET` are cached by default when they do NOT read the request. To control caching:
+
+```tsx
+// Opt out of caching
+export const dynamic = 'force-dynamic'
+
+// Or use revalidation
+export const revalidate = 3600 // seconds
+
+// Using request makes it dynamic automatically
+export async function GET(request: NextRequest) {
+  // This is dynamic because it reads the request
+}
+```
+
+## CORS Setup
+
+```tsx
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    },
+  })
+}
+```
+
+## Error Handling Pattern
+
+```tsx
+export async function GET(request: NextRequest) {
+  try {
+    const data = await fetchData()
+    return NextResponse.json(data)
+  } catch (error) {
+    console.error('API Error:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+```
+
+## Rules
+
+1. **Use `NextRequest` and `NextResponse`** from `next/server`, not the Node.js `req`/`res` pattern.
+2. **Validate all input** with Zod or similar. Route handlers are public endpoints.
+3. **Handle errors explicitly** -- unhandled exceptions return generic 500 errors.
+4. **Prefer server actions for mutations** triggered by forms. Use route handlers for external API consumers, webhooks, and non-form interactions.
+5. **Do NOT use `export default`** -- export named HTTP method functions.
+6. **Route handlers run in the Node.js runtime by default.** Add `export const runtime = 'edge'` for Edge runtime.

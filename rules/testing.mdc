@@ -1,0 +1,241 @@
+---
+description: Testing Next.js 15 apps with Vitest for unit tests, Playwright for E2E, testing server components, route handlers, and mocking patterns
+alwaysApply: false
+---
+
+# Testing Next.js 15 Applications
+
+## Vitest Setup
+
+### Configuration
+
+```tsx
+// vitest.config.ts
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import path from 'path'
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.ts'],
+    include: ['**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      exclude: ['node_modules/', '.next/', '**/*.config.*'],
+    },
+  },
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
+})
+```
+
+```tsx
+// vitest.setup.ts
+import '@testing-library/jest-dom/vitest'
+```
+
+### Testing Client Components
+
+```tsx
+import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { Counter } from '@/components/Counter'
+
+describe('Counter', () => {
+  it('renders initial count', () => {
+    render(<Counter initialCount={5} />)
+    expect(screen.getByText('Count: 5')).toBeInTheDocument()
+  })
+
+  it('increments on click', async () => {
+    render(<Counter initialCount={0} />)
+    fireEvent.click(screen.getByRole('button', { name: /increment/i }))
+    expect(screen.getByText('Count: 1')).toBeInTheDocument()
+  })
+})
+```
+
+### Testing Server Components
+
+Server components cannot be rendered with `@testing-library/react` directly. Test the data logic separately:
+
+```tsx
+// lib/data.test.ts
+import { describe, it, expect, vi } from 'vitest'
+import { getPost, getPosts } from '@/lib/data'
+
+vi.mock('@/lib/db', () => ({
+  prisma: {
+    post: {
+      findMany: vi.fn().mockResolvedValue([
+        { id: '1', title: 'Test Post', slug: 'test-post' },
+      ]),
+      findUnique: vi.fn().mockResolvedValue(
+        { id: '1', title: 'Test Post', slug: 'test-post' }
+      ),
+    },
+  },
+}))
+
+describe('getPosts', () => {
+  it('returns posts', async () => {
+    const posts = await getPosts()
+    expect(posts).toHaveLength(1)
+    expect(posts[0].title).toBe('Test Post')
+  })
+})
+```
+
+### Testing Route Handlers
+
+```tsx
+import { describe, it, expect, vi } from 'vitest'
+import { GET, POST } from '@/app/api/posts/route'
+import { NextRequest } from 'next/server'
+
+describe('POST /api/posts', () => {
+  it('creates a post', async () => {
+    const request = new NextRequest('http://localhost:3000/api/posts', {
+      method: 'POST',
+      body: JSON.stringify({ title: 'New Post', content: 'Body' }),
+    })
+
+    const response = await POST(request)
+    const data = await response.json()
+
+    expect(response.status).toBe(201)
+    expect(data.title).toBe('New Post')
+  })
+
+  it('returns 400 for invalid input', async () => {
+    const request = new NextRequest('http://localhost:3000/api/posts', {
+      method: 'POST',
+      body: JSON.stringify({ title: '' }),
+    })
+
+    const response = await POST(request)
+    expect(response.status).toBe(400)
+  })
+})
+```
+
+### Testing Server Actions
+
+```tsx
+import { describe, it, expect, vi } from 'vitest'
+import { createPost } from '@/actions/posts'
+
+vi.mock('@/lib/db')
+vi.mock('next/cache', () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}))
+
+describe('createPost', () => {
+  it('validates input', async () => {
+    const formData = new FormData()
+    formData.set('title', '') // Invalid: empty title
+
+    const result = await createPost(formData)
+    expect(result.success).toBe(false)
+  })
+})
+```
+
+### Mocking Next.js Functions
+
+```tsx
+// Mock next/navigation
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/test',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+// Mock next/headers
+vi.mock('next/headers', () => ({
+  cookies: () => ({ get: vi.fn(), set: vi.fn() }),
+  headers: () => new Headers(),
+}))
+```
+
+## Playwright for E2E Testing
+
+### Configuration
+
+```tsx
+// playwright.config.ts
+import { defineConfig, devices } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: 'html',
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'on-first-retry',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'mobile', use: { ...devices['Pixel 5'] } },
+  ],
+  webServer: {
+    command: 'npm run dev',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+  },
+})
+```
+
+### E2E Test Example
+
+```tsx
+// e2e/blog.spec.ts
+import { test, expect } from '@playwright/test'
+
+test.describe('Blog', () => {
+  test('displays blog posts', async ({ page }) => {
+    await page.goto('/blog')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Blog')
+    await expect(page.getByRole('article')).toHaveCount(10)
+  })
+
+  test('navigates to individual post', async ({ page }) => {
+    await page.goto('/blog')
+    await page.getByRole('link', { name: /first post/i }).click()
+    await expect(page).toHaveURL(/\/blog\//)
+    await expect(page.getByRole('article')).toBeVisible()
+  })
+
+  test('creates a post', async ({ page }) => {
+    await page.goto('/blog/new')
+    await page.getByLabel('Title').fill('E2E Test Post')
+    await page.getByLabel('Content').fill('This is a test post')
+    await page.getByRole('button', { name: 'Publish' }).click()
+    await expect(page).toHaveURL(/\/blog\/e2e-test-post/)
+  })
+})
+```
+
+## Rules
+
+1. **Use Vitest for unit and integration tests** -- Faster than Jest, native ESM support.
+2. **Use Playwright for E2E tests** -- Test real user flows, not implementation details.
+3. **Test data logic separately from rendering** for server components.
+4. **Mock external dependencies** -- Database, APIs, Next.js functions.
+5. **Test error states and edge cases** -- Not just the happy path.
+6. **Use `@testing-library/react`** for client component tests -- Query by role, label, and text.
+7. **Run tests in CI** -- Block merging on test failures.
+8. **Co-locate test files** -- Place `Component.test.tsx` next to `Component.tsx`.

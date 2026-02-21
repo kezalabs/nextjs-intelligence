@@ -1,0 +1,203 @@
+---
+description: TypeScript strict mode, Next.js 15 typing patterns for PageProps, LayoutProps, Promise params, Metadata, SearchParams, and avoiding 'any'
+alwaysApply: true
+---
+
+# TypeScript in Next.js 15
+
+## Strict Configuration
+
+Ensure `tsconfig.json` has strict mode enabled:
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "forceConsistentCasingInFileNames": true,
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}
+```
+
+## Next.js 15 Page Props (BREAKING CHANGE)
+
+In Next.js 15, `params` and `searchParams` are **Promises**. Always `await` them:
+
+```tsx
+// app/blog/[slug]/page.tsx
+type PageProps = {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export default async function BlogPost({ params, searchParams }: PageProps) {
+  const { slug } = await params
+  const { page } = await searchParams
+  // ...
+}
+```
+
+## Layout Props
+
+```tsx
+// app/dashboard/layout.tsx
+type LayoutProps = {
+  children: React.ReactNode
+  params: Promise<{ teamId: string }>
+}
+
+export default async function DashboardLayout({ children, params }: LayoutProps) {
+  const { teamId } = await params
+  return (
+    <div>
+      <Sidebar teamId={teamId} />
+      <main>{children}</main>
+    </div>
+  )
+}
+```
+
+## Parallel Route Layout Props
+
+```tsx
+type DashboardLayoutProps = {
+  children: React.ReactNode
+  analytics: React.ReactNode
+  team: React.ReactNode
+}
+
+export default function Layout({ children, analytics, team }: DashboardLayoutProps) {
+  return (
+    <div>
+      {children}
+      {analytics}
+      {team}
+    </div>
+  )
+}
+```
+
+## Metadata Typing
+
+```tsx
+import type { Metadata, ResolvingMetadata } from 'next'
+
+// Static metadata
+export const metadata: Metadata = {
+  title: 'My Page',
+}
+
+// Dynamic metadata
+type MetadataProps = {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export async function generateMetadata(
+  { params, searchParams }: MetadataProps,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const { slug } = await params
+  return { title: slug }
+}
+```
+
+## Route Handler Typing
+
+```tsx
+import { NextRequest, NextResponse } from 'next/server'
+
+type RouteContext = {
+  params: Promise<{ id: string }>
+}
+
+export async function GET(request: NextRequest, { params }: RouteContext) {
+  const { id } = await params
+  return NextResponse.json({ id })
+}
+```
+
+## Server Action Typing
+
+```tsx
+'use server'
+
+type ActionState = {
+  success: boolean
+  message: string
+  errors?: Record<string, string[]>
+}
+
+export async function createPost(
+  prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  // Validate with Zod
+  const parsed = schema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: 'Validation failed',
+      errors: parsed.error.flatten().fieldErrors,
+    }
+  }
+  // ...
+  return { success: true, message: 'Post created' }
+}
+```
+
+## Component Prop Types
+
+```tsx
+// Define props as a type (not interface) for consistency
+type ButtonProps = {
+  variant?: 'primary' | 'secondary' | 'ghost'
+  size?: 'sm' | 'md' | 'lg'
+  children: React.ReactNode
+  onClick?: () => void
+  disabled?: boolean
+} & React.ButtonHTMLAttributes<HTMLButtonElement>
+
+export function Button({ variant = 'primary', size = 'md', ...props }: ButtonProps) {
+  return <button {...props} />
+}
+```
+
+## Utility Types for Next.js
+
+```tsx
+// Typed environment variables
+declare namespace NodeJS {
+  interface ProcessEnv {
+    DATABASE_URL: string
+    NEXTAUTH_SECRET: string
+    NEXTAUTH_URL: string
+    NEXT_PUBLIC_APP_URL: string
+  }
+}
+
+// Extract route params
+type PostParams = { slug: string }
+type DashboardParams = { teamId: string; projectId: string }
+
+// Search params helper
+type SearchParams = { [key: string]: string | string[] | undefined }
+```
+
+## Rules
+
+1. **Always use `strict: true`** in tsconfig.json. No exceptions.
+2. **`params` and `searchParams` are Promises in Next.js 15** -- Always `await` them.
+3. **Never use `any`** -- Use `unknown` and narrow with type guards, or define proper types.
+4. **Use `type` over `interface`** for component props -- Types are more flexible with unions and intersections.
+5. **Type server action return values** -- Define a consistent `ActionState` or `ActionResult` type.
+6. **Use `satisfies`** for type-safe object literals: `const config = { ... } satisfies Config`.
+7. **Import types with `import type`** -- `import type { Metadata } from 'next'` to avoid runtime imports.
+8. **Type environment variables** -- Augment `ProcessEnv` in a `.d.ts` file for autocompletion.
+9. **Use `as const`** for literal types -- `const roles = ['admin', 'user'] as const`.
+10. **Avoid type assertions (`as`)** -- They bypass type checking. Prefer type guards or generics.

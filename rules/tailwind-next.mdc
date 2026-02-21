@@ -1,0 +1,229 @@
+---
+description: Tailwind CSS v4 with Next.js 15, content configuration, cn() utility, responsive patterns, dark mode with next-themes
+alwaysApply: false
+---
+
+# Tailwind CSS with Next.js 15
+
+## Tailwind v4 Setup
+
+Tailwind v4 uses a CSS-first configuration approach:
+
+```css
+/* app/globals.css */
+@import "tailwindcss";
+
+/* Custom theme extensions */
+@theme {
+  --color-primary: oklch(0.6 0.25 260);
+  --color-secondary: oklch(0.7 0.15 180);
+  --font-sans: "Inter", sans-serif;
+  --breakpoint-xs: 475px;
+}
+```
+
+### next.config.ts (No Tailwind config file needed in v4)
+
+```tsx
+// next.config.ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  // Tailwind v4 with Next.js works out of the box
+  // No special configuration needed
+}
+
+export default nextConfig
+```
+
+## The `cn()` Utility
+
+Combine Tailwind classes conditionally with `clsx` and `tailwind-merge`:
+
+```tsx
+// lib/utils.ts
+import { type ClassValue, clsx } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+```
+
+Usage:
+```tsx
+import { cn } from '@/lib/utils'
+
+type ButtonProps = {
+  variant?: 'primary' | 'secondary' | 'ghost'
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
+  children: React.ReactNode
+}
+
+export function Button({ variant = 'primary', size = 'md', className, children }: ButtonProps) {
+  return (
+    <button
+      className={cn(
+        'inline-flex items-center justify-center rounded-md font-medium transition-colors',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+        {
+          'bg-primary text-white hover:bg-primary/90': variant === 'primary',
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80': variant === 'secondary',
+          'hover:bg-accent hover:text-accent-foreground': variant === 'ghost',
+        },
+        {
+          'h-8 px-3 text-sm': size === 'sm',
+          'h-10 px-4': size === 'md',
+          'h-12 px-6 text-lg': size === 'lg',
+        },
+        className // Allow override from parent
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+```
+
+## Responsive Design Patterns
+
+### Mobile-First Approach
+```tsx
+<div className="
+  grid grid-cols-1        /* Mobile: 1 column */
+  sm:grid-cols-2          /* 640px+: 2 columns */
+  md:grid-cols-3          /* 768px+: 3 columns */
+  lg:grid-cols-4          /* 1024px+: 4 columns */
+  gap-4 p-4
+">
+  {items.map(item => <Card key={item.id} item={item} />)}
+</div>
+```
+
+### Common Responsive Patterns
+```tsx
+{/* Container with max-width */}
+<div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+{/* Stack to row */}
+<div className="flex flex-col sm:flex-row gap-4">
+
+{/* Hide/show at breakpoints */}
+<nav className="hidden md:flex">   {/* Desktop nav */}
+<nav className="md:hidden">         {/* Mobile nav */}
+
+{/* Responsive text */}
+<h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold">
+
+{/* Responsive padding */}
+<section className="py-8 sm:py-12 md:py-16 lg:py-24">
+```
+
+## Dark Mode with next-themes
+
+### Setup
+```tsx
+// providers.tsx
+'use client'
+import { ThemeProvider } from 'next-themes'
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      {children}
+    </ThemeProvider>
+  )
+}
+```
+
+```css
+/* globals.css with Tailwind v4 */
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.15 0 0);
+}
+
+/* Dark mode overrides */
+.dark {
+  --color-background: oklch(0.15 0 0);
+  --color-foreground: oklch(0.95 0 0);
+}
+```
+
+### Theme Toggle
+```tsx
+'use client'
+import { useTheme } from 'next-themes'
+import { useEffect, useState } from 'react'
+
+export function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => setMounted(true), [])
+  if (!mounted) return <div className="h-9 w-9" /> // Placeholder to prevent hydration mismatch
+
+  return (
+    <button
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      className="rounded-md p-2 hover:bg-accent"
+      aria-label="Toggle theme"
+    >
+      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+    </button>
+  )
+}
+```
+
+## Typography Patterns
+
+```tsx
+{/* Prose for long-form content */}
+<article className="prose prose-lg dark:prose-invert max-w-none">
+  <div dangerouslySetInnerHTML={{ __html: content }} />
+</article>
+
+{/* Truncation */}
+<p className="line-clamp-3">{description}</p>
+<p className="truncate">{singleLineText}</p>
+```
+
+## Animation Patterns
+
+```css
+/* globals.css */
+@theme {
+  --animate-fade-in: fade-in 0.5s ease-out;
+  --animate-slide-up: slide-up 0.3s ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+```
+
+```tsx
+<div className="animate-fade-in">Content fades in</div>
+```
+
+## Rules
+
+1. **Use Tailwind v4 CSS-first config** -- No `tailwind.config.ts` file needed. Use `@theme` in CSS.
+2. **Always create a `cn()` utility** -- Combine `clsx` + `tailwind-merge` for conflict-free class merging.
+3. **Design mobile-first** -- Start with base styles, add `sm:`, `md:`, `lg:` for larger screens.
+4. **Use CSS variables for theming** -- Define in `@theme`, override in `.dark` class.
+5. **Mount-check for theme toggle** -- Use `useEffect` + `useState` to prevent hydration mismatch.
+6. **Accept `className` prop** on all shared components for customization.
+7. **Use `@apply` sparingly** -- Prefer utility classes directly. Use `@apply` only for highly repeated patterns.
+8. **Use `prose` from `@tailwindcss/typography`** for rendered markdown/HTML content.

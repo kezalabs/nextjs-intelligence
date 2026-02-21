@@ -1,0 +1,234 @@
+---
+description: Prisma and Drizzle ORM setup with Next.js 15, connection pooling, edge-compatible drivers, and server-only database access
+alwaysApply: false
+---
+
+# Database with Prisma or Drizzle in Next.js 15
+
+## Prisma Setup
+
+### Singleton Client
+
+Create a singleton to prevent multiple Prisma Client instances in development:
+
+```tsx
+// lib/db.ts
+import { PrismaClient } from '@prisma/client'
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined
+}
+
+export const prisma = globalForPrisma.prisma ?? new PrismaClient({
+  log: process.env.NODE_ENV === 'development' ? ['query', 'warn', 'error'] : ['error'],
+})
+
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
+```
+
+### Schema Example
+
+```prisma
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  posts     Post[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([authorId])
+}
+```
+
+### Prisma with Server Components
+
+```tsx
+// app/posts/page.tsx
+import { prisma } from '@/lib/db'
+
+export default async function PostsPage() {
+  const posts = await prisma.post.findMany({
+    where: { published: true },
+    include: { author: { select: { name: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: 20,
+  })
+
+  return (
+    <ul>
+      {posts.map(post => (
+        <li key={post.id}>
+          <h2>{post.title}</h2>
+          <p>By {post.author.name}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+```
+
+### Prisma Accelerate (Connection Pooling)
+
+For serverless environments (Vercel), use Prisma Accelerate or PgBouncer:
+
+```prisma
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")  // For migrations
+}
+```
+
+## Drizzle Setup
+
+### Client Configuration
+
+```tsx
+// lib/db.ts
+import { drizzle } from 'drizzle-orm/neon-http'
+import { neon } from '@neondatabase/serverless'
+import * as schema from './schema'
+
+const sql = neon(process.env.DATABASE_URL!)
+export const db = drizzle(sql, { schema })
+```
+
+For Node.js runtime (not Edge):
+```tsx
+// lib/db.ts
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { Pool } from 'pg'
+import * as schema from './schema'
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+export const db = drizzle(pool, { schema })
+```
+
+### Schema Definition
+
+```tsx
+// lib/schema.ts
+import { pgTable, text, timestamp, boolean, index } from 'drizzle-orm/pg-core'
+import { createId } from '@paralleldrive/cuid2'
+
+export const users = pgTable('users', {
+  id: text('id').primaryKey().$defaultFn(() => createId()),
+  email: text('email').notNull().unique(),
+  name: text('name'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+export const posts = pgTable('posts', {
+  id: text('id').primaryKey().$defaultFn(() => createId()),
+  title: text('title').notNull(),
+  content: text('content'),
+  published: boolean('published').default(false).notNull(),
+  authorId: text('author_id').notNull().references(() => users.id),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  authorIdx: index('author_idx').on(table.authorId),
+}))
+```
+
+### Drizzle with Server Components
+
+```tsx
+import { db } from '@/lib/db'
+import { posts, users } from '@/lib/schema'
+import { eq, desc } from 'drizzle-orm'
+
+export default async function PostsPage() {
+  const allPosts = await db
+    .select({
+      id: posts.id,
+      title: posts.title,
+      authorName: users.name,
+    })
+    .from(posts)
+    .leftJoin(users, eq(posts.authorId, users.id))
+    .where(eq(posts.published, true))
+    .orderBy(desc(posts.createdAt))
+    .limit(20)
+
+  return (
+    <ul>
+      {allPosts.map(post => (
+        <li key={post.id}>
+          <h2>{post.title}</h2>
+          <p>By {post.authorName}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+```
+
+### Migrations
+
+```bash
+# Prisma
+npx prisma migrate dev --name init
+npx prisma migrate deploy  # Production
+
+# Drizzle
+npx drizzle-kit generate
+npx drizzle-kit migrate     # Production
+```
+
+## Edge-Compatible Drivers
+
+For Edge runtime (middleware, edge route handlers):
+
+| Database | Edge Driver |
+|----------|------------|
+| PostgreSQL (Neon) | `@neondatabase/serverless` |
+| PostgreSQL (Supabase) | `@supabase/supabase-js` |
+| PlanetScale (MySQL) | `@planetscale/database` |
+| Turso (SQLite) | `@libsql/client` |
+| D1 (Cloudflare) | `@cloudflare/d1` |
+
+## Server-Only Protection
+
+Prevent database code from being imported in client components:
+
+```tsx
+// lib/db.ts
+import 'server-only'  // Throws build error if imported in client component
+import { PrismaClient } from '@prisma/client'
+// ...
+```
+
+## Rules
+
+1. **Use a singleton pattern** for database clients -- Prevent connection exhaustion in development.
+2. **Never import database code in client components** -- Use the `server-only` package to enforce this.
+3. **Use connection pooling** in serverless environments -- PgBouncer, Prisma Accelerate, or Neon's serverless driver.
+4. **Index foreign keys** -- Always add indexes on columns used in `WHERE`, `JOIN`, and `ORDER BY`.
+5. **Use edge-compatible drivers** for Edge runtime -- Standard `pg` does not work on the Edge.
+6. **Run migrations in CI/CD** -- Never run migrations manually in production.
+7. **Keep schema definitions in a dedicated directory** -- `prisma/` for Prisma, `lib/schema.ts` or `drizzle/` for Drizzle.
+8. **Use `select` to fetch only needed fields** -- Avoid fetching entire rows when you only need a few columns.

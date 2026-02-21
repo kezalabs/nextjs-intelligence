@@ -1,0 +1,10 @@
+- Project: Next.js Intelligence Plugin (Cursor Marketplace)
+- Type: Static files only -- no build system, no package.json, no Node dependencies
+- Structure: .cursor-plugin/plugin.json (manifest), rules/*.mdc (rule files), skills/*/SKILL.md (skill files)
+- Rule format: Frontmatter (description, alwaysApply) + markdown body with clear instructions
+- Skill format: Frontmatter (name, description) + structured instructions with "When to use" and step-by-step guidance
+- All rules must target Next.js 15 App Router specifically (not Pages Router unless in migration skill)
+- Rules with alwaysApply: true -- app-router, server-components, data-fetching, project-structure, typescript
+- All other rules: alwaysApply: false (activated by description match)
+- Validate: node scripts/validate-template.mjs (from Cursor plugin template)
+- Do NOT: Add package.json or node_modules. Reference Next.js Pages Router as default. Use vague instructions -- be specific and opinionated.

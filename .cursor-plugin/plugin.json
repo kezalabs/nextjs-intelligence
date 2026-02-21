@@ -1,0 +1,11 @@
+{
+  "name": "nextjs-intelligence",
+  "displayName": "Next.js Intelligence",
+  "version": "0.1.0",
+  "description": "Framework-specific rules and skills for Next.js 15 App Router development. Get opinionated, battle-tested guidance for server components, data fetching, caching, and more.",
+  "author": "Keza Labs",
+  "publisher": "kezalabs",
+  "keywords": ["nextjs", "react", "app-router", "server-components", "typescript"],
+  "repository": "https://github.com/kezalabs/nextjs-intelligence",
+  "license": "MIT"
+}

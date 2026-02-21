@@ -1,0 +1,160 @@
+---
+description: Streaming UI with loading.tsx, Suspense boundaries, progressive rendering, and skeleton components
+alwaysApply: false
+---
+
+# Streaming and Progressive Rendering in Next.js 15
+
+## How Streaming Works
+
+Next.js streams HTML from the server to the client, rendering UI progressively. Fast parts appear immediately while slow parts (data fetching, heavy computation) stream in as they complete.
+
+## `loading.tsx` -- Route-Level Loading
+
+Place `loading.tsx` in any route segment for an automatic loading state:
+
+```tsx
+// app/dashboard/loading.tsx
+export default function Loading() {
+  return (
+    <div className="animate-pulse space-y-4 p-6">
+      <div className="h-8 bg-muted rounded w-1/3" />
+      <div className="h-4 bg-muted rounded w-2/3" />
+      <div className="grid grid-cols-3 gap-4">
+        {[...Array(6)].map((_, i) => (
+          <div key={i} className="h-32 bg-muted rounded" />
+        ))}
+      </div>
+    </div>
+  )
+}
+```
+
+`loading.tsx` automatically wraps `page.tsx` in a Suspense boundary. The loading UI shows while the page component is being rendered.
+
+## `<Suspense>` -- Granular Streaming
+
+For fine-grained control, wrap individual components in Suspense:
+
+```tsx
+import { Suspense } from 'react'
+
+export default function Dashboard() {
+  return (
+    <div className="grid grid-cols-12 gap-6">
+      {/* Renders immediately (no data fetch) */}
+      <header className="col-span-12">
+        <h1>Dashboard</h1>
+      </header>
+
+      {/* Streams in when data is ready */}
+      <div className="col-span-8">
+        <Suspense fallback={<ChartSkeleton />}>
+          <RevenueChart />
+        </Suspense>
+      </div>
+
+      <div className="col-span-4">
+        <Suspense fallback={<StatsSkeleton />}>
+          <QuickStats />
+        </Suspense>
+      </div>
+
+      <div className="col-span-12">
+        <Suspense fallback={<TableSkeleton rows={10} />}>
+          <RecentOrders />
+        </Suspense>
+      </div>
+    </div>
+  )
+}
+```
+
+Each Suspense boundary streams independently -- the fastest data appears first.
+
+## Skeleton Components
+
+Build reusable skeleton components that match your real UI:
+
+```tsx
+// components/skeletons.tsx
+export function CardSkeleton() {
+  return (
+    <div className="rounded-lg border p-4 animate-pulse">
+      <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+      <div className="h-3 bg-muted rounded w-1/2 mb-4" />
+      <div className="h-24 bg-muted rounded" />
+    </div>
+  )
+}
+
+export function TableSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="space-y-2 animate-pulse">
+      <div className="grid grid-cols-4 gap-4 py-2 border-b">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="h-4 bg-muted rounded" />
+        ))}
+      </div>
+      {[...Array(rows)].map((_, i) => (
+        <div key={i} className="grid grid-cols-4 gap-4 py-2">
+          {[...Array(4)].map((_, j) => (
+            <div key={j} className="h-3 bg-muted rounded" />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function AvatarSkeleton() {
+  return <div className="h-10 w-10 rounded-full bg-muted animate-pulse" />
+}
+```
+
+## Nested Suspense Boundaries
+
+Place Suspense boundaries strategically to optimize perceived performance:
+
+```tsx
+export default function ProductPage() {
+  return (
+    <div>
+      {/* Product info loads first */}
+      <Suspense fallback={<ProductInfoSkeleton />}>
+        <ProductInfo />
+      </Suspense>
+
+      {/* Reviews can load independently */}
+      <Suspense fallback={<ReviewsSkeleton />}>
+        <ProductReviews />
+        {/* Nested: recommendations depend on reviews context */}
+        <Suspense fallback={<RecommendationsSkeleton />}>
+          <RelatedProducts />
+        </Suspense>
+      </Suspense>
+    </div>
+  )
+}
+```
+
+## Streaming with `loading.tsx` vs `Suspense`
+
+| Feature | `loading.tsx` | `<Suspense>` |
+|---------|--------------|-------------|
+| Scope | Entire page | Individual component |
+| Setup | Drop-in file | Wrap component |
+| Granularity | Coarse (whole page) | Fine (per component) |
+| When to use | Simple pages with one data source | Complex pages with multiple data sources |
+
+**Best practice**: Use `loading.tsx` for simple pages. Use `<Suspense>` when you have multiple independent data sources on a single page and want them to stream in as they resolve.
+
+## Rules
+
+1. **Always provide meaningful skeletons** -- Match the shape and layout of the final content to prevent layout shift.
+2. **Place Suspense boundaries around slow data** -- Not around static content.
+3. **Do NOT nest too many Suspense boundaries** -- Each boundary adds overhead. Group related content.
+4. **loading.tsx shows on first load AND client navigation** -- It is the route-level loading state.
+5. **Suspense works with async server components** -- The component suspends while `await`ing data.
+6. **Test loading states** -- Artificially delay fetches during development to verify skeleton appearance.
+7. **Use `animate-pulse` from Tailwind** for skeleton animations -- it is the standard pattern.

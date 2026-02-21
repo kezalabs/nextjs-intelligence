@@ -1,0 +1,174 @@
+---
+description: Layout persistence, template re-mounting, nested layouts, root layout requirements, and layout vs template decision patterns
+alwaysApply: false
+---
+
+# Layouts and Templates in Next.js 15
+
+## Layouts: Persistent Shared UI
+
+Layouts wrap child segments and **persist across navigations**. They do NOT re-render when a user navigates between sibling pages.
+
+```tsx
+// app/dashboard/layout.tsx
+export default async function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const user = await getUser() // Fetched once, not on every navigation
+  return (
+    <div className="flex">
+      <Sidebar user={user} />
+      <main className="flex-1 p-6">{children}</main>
+    </div>
+  )
+}
+```
+
+### Root Layout (Required)
+
+The root `app/layout.tsx` is mandatory and must include `<html>` and `<body>`:
+
+```tsx
+// app/layout.tsx
+import type { Metadata } from 'next'
+import { Inter } from 'next/font/google'
+import './globals.css'
+
+const inter = Inter({ subsets: ['latin'] })
+
+export const metadata: Metadata = {
+  title: { template: '%s | My App', default: 'My App' },
+  description: 'Built with Next.js 15',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className={inter.className}>
+        <Providers>
+          {children}
+        </Providers>
+      </body>
+    </html>
+  )
+}
+```
+
+**Root layout rules**:
+- Must have `<html>` and `<body>` tags.
+- Cannot be a Client Component.
+- Cannot use `'use client'`.
+- Cannot pass data between root layout and pages via props (use React context via a client provider component).
+- Is rendered on every page.
+
+### Nested Layouts
+
+Each route group or segment can have its own layout:
+
+```
+app/
+  layout.tsx                  # Root layout (html, body)
+  (marketing)/
+    layout.tsx                # Marketing layout (header, footer)
+    page.tsx
+    about/page.tsx
+  (dashboard)/
+    layout.tsx                # Dashboard layout (sidebar, nav)
+    dashboard/page.tsx
+    settings/page.tsx
+```
+
+Layouts nest automatically. The dashboard page renders inside:
+`RootLayout > DashboardLayout > DashboardPage`
+
+### Layout Params
+
+In Next.js 15, layout params are a Promise:
+
+```tsx
+type LayoutProps = {
+  children: React.ReactNode
+  params: Promise<{ teamId: string }>
+}
+
+export default async function TeamLayout({ children, params }: LayoutProps) {
+  const { teamId } = await params
+  const team = await getTeam(teamId)
+  return (
+    <div>
+      <TeamNav team={team} />
+      {children}
+    </div>
+  )
+}
+```
+
+## Templates: Re-Mount on Navigation
+
+Templates are like layouts but **re-mount on every navigation**. Use when you need fresh state per page visit.
+
+```tsx
+// app/dashboard/template.tsx
+'use client'
+
+import { useEffect } from 'react'
+
+export default function DashboardTemplate({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    // Runs on every navigation into /dashboard/*
+    trackPageView()
+  }, [])
+
+  return <div className="animate-fade-in">{children}</div>
+}
+```
+
+### When to Use Templates
+
+- **Page transition animations** -- Template re-mounts, triggering enter animations.
+- **Per-page analytics** -- `useEffect` in template fires on every navigation.
+- **Fresh state per page** -- When `useState` should reset between navigations.
+- **Scroll restoration** -- When you need the page to scroll to top on every navigation.
+
+### Layout vs Template Decision Tree
+
+1. Does the UI need to persist state across sibling navigations? Use **layout**.
+2. Should `useEffect` fire on every navigation? Use **template**.
+3. Do you need enter/exit animations? Use **template**.
+4. Is it shared navigation UI (sidebar, header)? Use **layout**.
+5. Unsure? Default to **layout**. Templates are the exception.
+
+## Multiple Layouts with Route Groups
+
+```tsx
+// app/(auth)/layout.tsx -- Minimal layout for auth pages
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="w-full max-w-md">{children}</div>
+    </div>
+  )
+}
+
+// app/(dashboard)/layout.tsx -- Full layout for dashboard
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar />
+      <main className="flex-1">{children}</main>
+    </div>
+  )
+}
+```
+
+## Rules
+
+1. **Root layout is mandatory** and must contain `<html>` and `<body>`.
+2. **Layouts do NOT re-render** on navigation between child routes. Do not rely on layout re-renders.
+3. **Layouts cannot access `pathname`** -- They do not know which child page is active. Use a client component with `usePathname()` for active nav highlighting.
+4. **Templates re-mount on every navigation** -- Use sparingly for animations and analytics.
+5. **Do NOT place providers in the root layout directly** -- Create a `providers.tsx` client component.
+6. **Layout fetches are NOT refetched** on child navigation. Use `revalidatePath` with `'layout'` type if layout data must update.
+7. **Avoid heavy computation in layouts** -- They run on every page load in their segment.

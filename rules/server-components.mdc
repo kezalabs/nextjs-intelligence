@@ -1,0 +1,142 @@
+---
+description: Server vs Client Component rules, 'use client' directive, component boundaries, and data passing patterns
+alwaysApply: true
+---
+
+# Server Components in Next.js 15
+
+## Default Behavior
+
+All components in the App Router are **Server Components by default**. This means:
+- They execute on the server only. Their code is never shipped to the browser.
+- They can directly access databases, file systems, and environment variables.
+- They can `await` async operations directly in the component body.
+- They have zero impact on client-side JavaScript bundle size.
+
+## When to Use `'use client'`
+
+Add the `'use client'` directive at the **top of the file** (before any imports) ONLY when the component needs:
+
+1. **React hooks** -- `useState`, `useEffect`, `useReducer`, `useRef`, `useContext`
+2. **Browser APIs** -- `window`, `document`, `localStorage`, `navigator`, `IntersectionObserver`
+3. **Event handlers** -- `onClick`, `onChange`, `onSubmit`, `onKeyDown`
+4. **Class components** -- Any component using `componentDidMount` or lifecycle methods
+5. **Client-only libraries** -- Libraries that access the DOM or browser APIs internally
+
+## Rules for `'use client'`
+
+```tsx
+'use client' // MUST be the very first line, before all imports
+
+import { useState } from 'react'
+```
+
+- The directive marks the **boundary** -- the component AND all its imports become client components.
+- You do NOT need `'use client'` on every client component. Only on the boundary entry point.
+- A client component can render server components passed as `children` or other props.
+
+## Push Client Boundaries Down
+
+Keep client components as **leaf nodes** in your component tree. This minimizes the client bundle.
+
+**Bad** -- Making the whole page a client component:
+```tsx
+'use client'
+export default function ProductPage() {
+  const [quantity, setQuantity] = useState(1)
+  return (
+    <div>
+      <ProductDetails />  {/* This is now client too -- unnecessary */}
+      <ProductReviews />  {/* This is now client too -- unnecessary */}
+      <QuantitySelector quantity={quantity} onChange={setQuantity} />
+    </div>
+  )
+}
+```
+
+**Good** -- Only the interactive part is a client component:
+```tsx
+// page.tsx (Server Component)
+export default function ProductPage() {
+  return (
+    <div>
+      <ProductDetails />
+      <ProductReviews />
+      <QuantitySelector />  {/* Only this is 'use client' */}
+    </div>
+  )
+}
+```
+
+## Passing Data from Server to Client
+
+Server components can pass serializable data to client components as props:
+- Strings, numbers, booleans, null, undefined
+- Arrays and plain objects containing the above
+- Date objects (serialized as strings)
+- FormData, Map, Set (supported in React Server Components)
+
+**NOT serializable** (cannot pass as props):
+- Functions, callbacks, event handlers
+- Class instances
+- React elements (except as `children` or JSX props)
+- Symbols
+
+## Composition Patterns
+
+### Pattern 1: Server wrapper with client child
+```tsx
+// ServerWrapper.tsx (Server Component)
+import ClientInteractive from './ClientInteractive'
+
+export default async function ServerWrapper() {
+  const data = await fetchData()  // Server-only fetch
+  return <ClientInteractive initialData={data} />
+}
+```
+
+### Pattern 2: Client component with server children
+```tsx
+// ClientLayout.tsx
+'use client'
+export default function ClientLayout({ children }) {
+  const [isOpen, setIsOpen] = useState(true)
+  return <div className={isOpen ? 'expanded' : 'collapsed'}>{children}</div>
+}
+
+// page.tsx (Server Component)
+export default function Page() {
+  return (
+    <ClientLayout>
+      <ServerContent />  {/* Remains a server component! */}
+    </ClientLayout>
+  )
+}
+```
+
+### Pattern 3: Context providers
+```tsx
+// providers.tsx
+'use client'
+import { ThemeProvider } from 'next-themes'
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return <ThemeProvider attribute="class">{children}</ThemeProvider>
+}
+
+// layout.tsx (Server Component)
+import { Providers } from './providers'
+export default function RootLayout({ children }) {
+  return (
+    <html><body><Providers>{children}</Providers></body></html>
+  )
+}
+```
+
+## Common Mistakes
+
+- **Do NOT import server-only code in client components** -- Use the `server-only` package to get build-time errors if this happens.
+- **Do NOT use `async/await` in client components** -- Fetch data in server components and pass it down.
+- **Do NOT reach for `'use client'` by default** -- Start with server components, add `'use client'` only when needed.
+- **Do NOT pass functions as props from server to client** -- Use server actions instead.
+- **Do NOT use `useEffect` for data fetching** -- Fetch in server components or use server actions.

@@ -1,0 +1,200 @@
+---
+description: Dynamic route segments [slug], catch-all routes, optional catch-all, generateStaticParams, and dynamic rendering config
+alwaysApply: false
+---
+
+# Dynamic Routes in Next.js 15
+
+## Dynamic Segments
+
+Use brackets to create dynamic route segments:
+
+```
+app/blog/[slug]/page.tsx         → /blog/hello-world
+app/users/[id]/page.tsx          → /users/123
+app/shop/[category]/[item]/page.tsx → /shop/electronics/laptop
+```
+
+### Accessing Params (Next.js 15 -- Promise)
+
+```tsx
+type PageProps = {
+  params: Promise<{ slug: string }>
+}
+
+export default async function BlogPost({ params }: PageProps) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  return <Article post={post} />
+}
+```
+
+## Catch-All Segments
+
+### Required Catch-All: `[...slug]`
+Matches one or more segments:
+
+```
+app/docs/[...slug]/page.tsx
+  /docs/a           → { slug: ['a'] }
+  /docs/a/b         → { slug: ['a', 'b'] }
+  /docs/a/b/c       → { slug: ['a', 'b', 'c'] }
+  /docs              → 404 (does NOT match)
+```
+
+### Optional Catch-All: `[[...slug]]`
+Matches zero or more segments:
+
+```
+app/docs/[[...slug]]/page.tsx
+  /docs              → { slug: undefined }
+  /docs/a            → { slug: ['a'] }
+  /docs/a/b          → { slug: ['a', 'b'] }
+```
+
+```tsx
+type DocsProps = {
+  params: Promise<{ slug?: string[] }>
+}
+
+export default async function DocsPage({ params }: DocsProps) {
+  const { slug } = await params
+  const path = slug?.join('/') || 'index'
+  const doc = await getDoc(path)
+  return <Documentation doc={doc} />
+}
+```
+
+## `generateStaticParams`
+
+Pre-render dynamic routes at build time for static generation:
+
+```tsx
+// app/blog/[slug]/page.tsx
+export async function generateStaticParams() {
+  const posts = await getAllPosts()
+  return posts.map((post) => ({
+    slug: post.slug,
+  }))
+}
+
+// With multiple dynamic segments
+// app/shop/[category]/[item]/page.tsx
+export async function generateStaticParams() {
+  const products = await getAllProducts()
+  return products.map((product) => ({
+    category: product.category,
+    item: product.slug,
+  }))
+}
+```
+
+### Hierarchical Generation
+
+Parent segments can generate params for children:
+
+```tsx
+// app/blog/[slug]/page.tsx
+export async function generateStaticParams() {
+  return [{ slug: 'post-1' }, { slug: 'post-2' }]
+}
+
+// app/blog/[slug]/comments/[commentId]/page.tsx
+export async function generateStaticParams({ params }: { params: { slug: string } }) {
+  const comments = await getComments(params.slug)
+  return comments.map((comment) => ({ commentId: comment.id }))
+}
+```
+
+## Dynamic Rendering Configuration
+
+Control how a route segment is rendered:
+
+```tsx
+// Force dynamic rendering (SSR on every request)
+export const dynamic = 'force-dynamic'
+
+// Force static rendering (error if dynamic functions are used)
+export const dynamic = 'force-static'
+
+// Default: auto-detect based on usage of dynamic functions
+export const dynamic = 'auto'
+
+// Error if accidentally dynamic
+export const dynamic = 'error'
+```
+
+### Other Segment Config Options
+
+```tsx
+// Revalidation period in seconds
+export const revalidate = 3600
+
+// Runtime selection
+export const runtime = 'nodejs' // or 'edge'
+
+// Preferred region for Edge runtime
+export const preferredRegion = 'iad1'
+
+// Maximum duration for serverless functions
+export const maxDuration = 30
+```
+
+## `dynamicParams` Control
+
+```tsx
+// Allow dynamic params not in generateStaticParams (default: true)
+export const dynamicParams = true
+
+// 404 for params not in generateStaticParams
+export const dynamicParams = false
+```
+
+When `dynamicParams = false`, any route not returned by `generateStaticParams` returns a 404.
+
+## Practical Example: Blog with ISR
+
+```tsx
+// app/blog/[slug]/page.tsx
+import { notFound } from 'next/navigation'
+
+type Props = {
+  params: Promise<{ slug: string }>
+}
+
+// Generate static pages at build time
+export async function generateStaticParams() {
+  const posts = await db.post.findMany({ select: { slug: true } })
+  return posts.map((post) => ({ slug: post.slug }))
+}
+
+// Allow new posts to be generated on-demand
+export const dynamicParams = true
+
+// Revalidate every hour
+export const revalidate = 3600
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+  const post = await getPost(slug)
+  if (!post) return { title: 'Not Found' }
+  return { title: post.title, description: post.excerpt }
+}
+
+export default async function BlogPost({ params }: Props) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  if (!post) notFound()
+  return <Article post={post} />
+}
+```
+
+## Rules
+
+1. **Always `await params`** in Next.js 15 -- Params are Promises, not plain objects.
+2. **Use `generateStaticParams`** for known dynamic paths to benefit from static generation.
+3. **Set `dynamicParams = false`** when you want strict 404s for unknown paths (e.g., CMS with a fixed set of pages).
+4. **Use catch-all `[...slug]`** for tree-like content (docs, nested categories).
+5. **Use optional catch-all `[[...slug]]`** when the base path should also match.
+6. **Prefer ISR** (`revalidate` + `generateStaticParams`) over full SSR for content that updates periodically.
+7. **Do NOT put business logic in `generateStaticParams`** -- It only runs at build time.

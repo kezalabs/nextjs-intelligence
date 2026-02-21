@@ -1,0 +1,187 @@
+---
+description: Error boundaries with error.tsx, global-error.tsx, not-found.tsx, reset patterns, and error logging
+alwaysApply: false
+---
+
+# Error Handling in Next.js 15
+
+## Error Boundaries with `error.tsx`
+
+Each route segment can have an `error.tsx` that catches errors in the page and its children:
+
+```tsx
+'use client' // error.tsx MUST be a Client Component
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+      <h2 className="text-2xl font-bold">Something went wrong</h2>
+      <p className="text-muted-foreground">{error.message}</p>
+      <button
+        onClick={() => reset()}
+        className="px-4 py-2 bg-primary text-white rounded"
+      >
+        Try again
+      </button>
+    </div>
+  )
+}
+```
+
+**Key details**:
+- `error.tsx` must have `'use client'` at the top.
+- `error` prop contains the Error object. In production, `error.message` is generic for security. Use `error.digest` for server-side log correlation.
+- `reset()` attempts to re-render the segment without a full page reload.
+- `error.tsx` catches errors from `page.tsx` in the SAME segment and all CHILD segments.
+- `error.tsx` does NOT catch errors in `layout.tsx` of the SAME segment -- the error boundary wraps the page, not the layout.
+
+## Global Error Boundary
+
+```tsx
+// app/global-error.tsx
+'use client'
+
+export default function GlobalError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+}) {
+  return (
+    <html>
+      <body>
+        <div className="flex flex-col items-center justify-center min-h-screen gap-4">
+          <h2 className="text-2xl font-bold">Something went wrong</h2>
+          <button onClick={() => reset()}>Try again</button>
+        </div>
+      </body>
+    </html>
+  )
+}
+```
+
+`global-error.tsx`:
+- Catches errors in the ROOT `layout.tsx`.
+- Must include `<html>` and `<body>` tags because it replaces the root layout.
+- Is only active in production. In development, the Next.js error overlay is shown.
+
+## Not Found Handling
+
+### Automatic 404
+`not-found.tsx` in `app/` is shown when a route does not match any segment.
+
+### Triggered 404
+Call `notFound()` to explicitly trigger the not-found boundary:
+
+```tsx
+import { notFound } from 'next/navigation'
+
+export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const post = await getPost(slug)
+
+  if (!post) {
+    notFound() // Renders the nearest not-found.tsx
+  }
+
+  return <Article post={post} />
+}
+```
+
+```tsx
+// app/not-found.tsx
+import Link from 'next/link'
+
+export default function NotFound() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+      <h2 className="text-2xl font-bold">Not Found</h2>
+      <p>The page you are looking for does not exist.</p>
+      <Link href="/" className="text-primary underline">Go home</Link>
+    </div>
+  )
+}
+```
+
+## Error Logging
+
+Log errors server-side before they reach the boundary:
+
+```tsx
+// app/error.tsx
+'use client'
+
+import { useEffect } from 'react'
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+}) {
+  useEffect(() => {
+    // Log to error reporting service
+    console.error('Caught error:', error)
+    // reportError(error)  -- Sentry, LogRocket, etc.
+  }, [error])
+
+  return (
+    <div>
+      <h2>Something went wrong</h2>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  )
+}
+```
+
+For server-side error logging, use `instrumentation.ts`:
+
+```tsx
+// instrumentation.ts
+export function onRequestError(
+  error: { digest: string } & Error,
+  request: { path: string; method: string; headers: Record<string, string> },
+  context: { routerKind: 'Pages Router' | 'App Router'; routePath: string; routeType: 'page' | 'route' | 'middleware' | 'action' }
+) {
+  // Send to error tracking service
+  fetch('https://errors.example.com/report', {
+    method: 'POST',
+    body: JSON.stringify({ error: error.message, digest: error.digest, path: request.path }),
+  })
+}
+```
+
+## Error Hierarchy
+
+```
+app/
+  global-error.tsx       ← Catches root layout errors
+  error.tsx              ← Catches app/page.tsx errors
+  layout.tsx
+  page.tsx
+  dashboard/
+    error.tsx            ← Catches dashboard page and child errors
+    page.tsx
+    settings/
+      error.tsx          ← Catches settings page errors
+      page.tsx
+```
+
+## Rules
+
+1. **`error.tsx` must be a Client Component** -- Add `'use client'` at the top.
+2. **`error.tsx` does NOT catch layout errors** in the same segment. Place error.tsx in the parent segment to catch layout errors.
+3. **Always provide a reset button** -- Use the `reset` function to let users retry without a full page reload.
+4. **Use `global-error.tsx` as a last resort** -- It replaces the entire page including the root layout.
+5. **Use `notFound()`** from `next/navigation` for 404 responses. Do not throw generic errors for missing data.
+6. **Log errors in `useEffect`** in the error component, or use `instrumentation.ts` for server-side logging.
+7. **Keep error messages user-friendly** -- Do not expose stack traces or internal details in production.
+8. **Test error states** -- Use Error Boundary dev tools or throw test errors to verify your error UI works.

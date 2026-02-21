@@ -1,0 +1,173 @@
+---
+description: Deployment patterns for Vercel, Docker standalone output, environment variables, build optimization, and production checklist
+alwaysApply: false
+---
+
+# Deploying Next.js 15
+
+## Vercel (Recommended)
+
+Vercel is the first-party hosting platform for Next.js. Zero-config deployment:
+
+1. Push your code to GitHub/GitLab/Bitbucket.
+2. Import the repository in Vercel.
+3. Vercel auto-detects Next.js and configures build settings.
+
+### Environment Variables on Vercel
+- Set in Vercel Dashboard > Project > Settings > Environment Variables.
+- Scope variables per environment: Production, Preview, Development.
+- Access server-side: `process.env.DATABASE_URL`
+- Access client-side: `process.env.NEXT_PUBLIC_APP_URL` (must have `NEXT_PUBLIC_` prefix)
+
+### Vercel-Specific Features
+- **Edge Functions**: Middleware and Edge API routes run globally.
+- **ISR**: Incremental Static Regeneration works out of the box.
+- **Image Optimization**: Automatic via `next/image`.
+- **Analytics**: Enable Web Vitals tracking in Vercel Dashboard.
+
+## Docker / Self-Hosted
+
+### Standalone Output
+
+```tsx
+// next.config.ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  output: 'standalone',
+}
+
+export default nextConfig
+```
+
+This creates a self-contained `standalone` folder with only the necessary files.
+
+### Dockerfile
+
+```dockerfile
+FROM node:20-alpine AS base
+
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable pnpm && pnpm install --frozen-lockfile
+
+FROM base AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN corepack enable pnpm && pnpm build
+
+FROM base AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+EXPOSE 3000
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+CMD ["node", "server.js"]
+```
+
+### Docker Compose
+
+```yaml
+version: '3.8'
+services:
+  web:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/myapp
+    depends_on:
+      - db
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: myapp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
+```
+
+## Environment Variables
+
+### Hierarchy (lowest to highest priority)
+1. `.env` -- All environments
+2. `.env.local` -- Local overrides (gitignored)
+3. `.env.development` -- Dev only
+4. `.env.production` -- Production only
+5. Process environment -- Runtime env vars
+
+### Best Practices
+```
+# .env.local (gitignored -- secrets go here)
+DATABASE_URL=postgresql://localhost:5432/myapp
+AUTH_SECRET=your-secret-here
+
+# .env (committed -- defaults and public vars)
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_NAME=My App
+```
+
+## Build Optimization
+
+### Analyze Bundle Size
+```bash
+# Install analyzer
+npm install @next/bundle-analyzer
+
+# next.config.ts
+import withBundleAnalyzer from '@next/bundle-analyzer'
+const config = withBundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })({
+  // ...nextConfig
+})
+export default config
+
+# Run analysis
+ANALYZE=true npm run build
+```
+
+### Reduce Bundle Size
+- **Dynamic imports** for large components: `const Chart = dynamic(() => import('./Chart'), { ssr: false })`
+- **Tree-shake imports**: `import { Button } from '@/components/ui/Button'` not `import { Button } from '@/components/ui'`
+- **Optimize dependencies**: Replace heavy libraries (moment -> date-fns, lodash -> native methods).
+- **Use `next/font`** for fonts: eliminates external font requests.
+
+## Production Checklist
+
+- [ ] TypeScript: `strict: true`, no type errors
+- [ ] Environment variables: All required vars set in production
+- [ ] Error boundaries: `error.tsx` and `global-error.tsx` present
+- [ ] Metadata: Open Graph, Twitter cards, favicons configured
+- [ ] Images: All using `next/image` with proper `sizes` and `alt`
+- [ ] Security: `middleware.ts` protecting sensitive routes
+- [ ] Performance: Run Lighthouse audit, target 90+ on all metrics
+- [ ] SEO: `robots.ts` and `sitemap.ts` present
+- [ ] Caching: Appropriate `revalidate` values set
+- [ ] Logging: Error tracking service configured (Sentry, etc.)
+- [ ] CSP: Content Security Policy headers set
+
+## Rules
+
+1. **Use `output: 'standalone'`** for Docker deployments -- reduces image size dramatically.
+2. **Never commit `.env.local`** -- Add it to `.gitignore`.
+3. **Prefix client-side env vars with `NEXT_PUBLIC_`** -- Server-only vars without prefix are never exposed.
+4. **Set `NEXT_TELEMETRY_DISABLED=1`** in CI/production Docker builds.
+5. **Use multi-stage Docker builds** -- Separate deps, build, and runtime stages.
+6. **Run `next build` in CI** before deploying -- Catch type errors and build failures early.
+7. **Enable Vercel Analytics** for production Web Vitals monitoring.

@@ -1,0 +1,185 @@
+---
+description: Authentication patterns with NextAuth.js v5 and Clerk, middleware-based route protection, session access in server components
+alwaysApply: false
+---
+
+# Authentication in Next.js 15
+
+## NextAuth.js v5 (Auth.js) Setup
+
+### Installation and Configuration
+
+```tsx
+// auth.ts (at project root or src/)
+import NextAuth from 'next-auth'
+import GitHub from 'next-auth/providers/github'
+import Google from 'next-auth/providers/google'
+import Credentials from 'next-auth/providers/credentials'
+import { PrismaAdapter } from '@auth/prisma-adapter'
+import { prisma } from '@/lib/db'
+import { z } from 'zod'
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  adapter: PrismaAdapter(prisma),
+  providers: [
+    GitHub,
+    Google,
+    Credentials({
+      credentials: {
+        email: { label: 'Email', type: 'email' },
+        password: { label: 'Password', type: 'password' },
+      },
+      async authorize(credentials) {
+        const parsed = z.object({
+          email: z.string().email(),
+          password: z.string().min(8),
+        }).safeParse(credentials)
+
+        if (!parsed.success) return null
+
+        const user = await getUserByEmail(parsed.data.email)
+        if (!user || !await verifyPassword(parsed.data.password, user.passwordHash)) {
+          return null
+        }
+        return { id: user.id, name: user.name, email: user.email }
+      },
+    }),
+  ],
+  pages: {
+    signIn: '/login',
+    error: '/login',
+  },
+  callbacks: {
+    authorized({ auth, request: { nextUrl } }) {
+      const isLoggedIn = !!auth?.user
+      const isProtected = nextUrl.pathname.startsWith('/dashboard')
+      if (isProtected && !isLoggedIn) {
+        return Response.redirect(new URL('/login', nextUrl))
+      }
+      return true
+    },
+  },
+})
+```
+
+### Route Handler
+
+```tsx
+// app/api/auth/[...nextauth]/route.ts
+import { handlers } from '@/auth'
+export const { GET, POST } = handlers
+```
+
+### Middleware-Based Protection
+
+```tsx
+// middleware.ts
+export { auth as middleware } from '@/auth'
+
+export const config = {
+  matcher: ['/((?!api/auth|_next/static|_next/image|favicon.ico).*)'],
+}
+```
+
+### Session in Server Components
+
+```tsx
+import { auth } from '@/auth'
+
+export default async function DashboardPage() {
+  const session = await auth()
+
+  if (!session?.user) {
+    redirect('/login')
+  }
+
+  return <h1>Welcome, {session.user.name}</h1>
+}
+```
+
+### Session in Client Components
+
+```tsx
+// providers.tsx
+'use client'
+import { SessionProvider } from 'next-auth/react'
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return <SessionProvider>{children}</SessionProvider>
+}
+
+// Any client component
+'use client'
+import { useSession } from 'next-auth/react'
+
+export function UserMenu() {
+  const { data: session, status } = useSession()
+  if (status === 'loading') return <Skeleton />
+  if (!session) return <LoginButton />
+  return <Avatar user={session.user} />
+}
+```
+
+### Server Actions with Auth
+
+```tsx
+'use server'
+import { auth } from '@/auth'
+
+export async function createPost(formData: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  // Safe to proceed -- user is authenticated
+  await db.post.create({
+    data: {
+      title: formData.get('title') as string,
+      authorId: session.user.id,
+    },
+  })
+}
+```
+
+## Clerk Alternative
+
+### Setup
+```tsx
+// middleware.ts
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+
+const isProtectedRoute = createRouteMatcher(['/dashboard(.*)', '/settings(.*)'])
+
+export default clerkMiddleware(async (auth, req) => {
+  if (isProtectedRoute(req)) {
+    await auth.protect()
+  }
+})
+
+export const config = {
+  matcher: ['/((?!.*\\..*|_next).*)', '/', '/(api|trpc)(.*)'],
+}
+```
+
+### Access User in Server Components
+```tsx
+import { currentUser } from '@clerk/nextjs/server'
+
+export default async function ProfilePage() {
+  const user = await currentUser()
+  if (!user) redirect('/sign-in')
+  return <h1>Hello, {user.firstName}</h1>
+}
+```
+
+## Rules
+
+1. **Always check auth in server actions** -- Do not rely on middleware alone. Validate the session in every mutation.
+2. **Use middleware for route protection** -- It runs before the page renders, preventing flash of protected content.
+3. **Access session with `auth()` in server components** -- Not `getServerSession()` (deprecated in v5).
+4. **Wrap client components in `SessionProvider`** for client-side session access.
+5. **Store minimal data in the session** -- Only user ID, name, email, and role. Fetch additional data as needed.
+6. **Use `redirect()` from `next/navigation`** for unauthenticated redirects in server components.
+7. **Never expose auth secrets** -- Keep `AUTH_SECRET`, provider client secrets, and database URLs in `.env.local`.
+8. **Validate credentials server-side** -- Never trust client-sent auth data.

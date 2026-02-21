@@ -1,0 +1,213 @@
+---
+description: next/image component usage, width/height requirements, fill mode, sizes prop, priority for LCP, remote image patterns
+alwaysApply: false
+---
+
+# Image Optimization in Next.js 15
+
+## The `next/image` Component
+
+Always use `next/image` instead of plain `<img>` tags. It provides automatic optimization, lazy loading, and responsive sizing.
+
+```tsx
+import Image from 'next/image'
+
+// Local image (imported)
+import heroImage from '@/public/hero.jpg'
+
+export function Hero() {
+  return (
+    <Image
+      src={heroImage}
+      alt="Hero banner showing product features"
+      priority              // Load immediately (above the fold)
+      placeholder="blur"    // Show blur while loading (auto for imported images)
+    />
+  )
+}
+```
+
+## Width and Height (Required)
+
+Every image must have dimensions to prevent layout shift:
+
+### Option 1: Explicit width/height
+```tsx
+<Image
+  src="/product.png"
+  alt="Product photo"
+  width={800}
+  height={600}
+/>
+```
+
+### Option 2: Fill mode (fills parent container)
+```tsx
+<div className="relative w-full h-64">
+  <Image
+    src="/banner.jpg"
+    alt="Banner"
+    fill
+    className="object-cover"
+    sizes="100vw"
+  />
+</div>
+```
+
+**Important**: When using `fill`, the parent must have `position: relative` (or `absolute`/`fixed`).
+
+### Option 3: Imported images (auto-detected)
+```tsx
+import photo from '@/public/photo.jpg'
+<Image src={photo} alt="Photo" />
+// Width and height are automatically inferred
+```
+
+## The `sizes` Prop
+
+When using `fill` or responsive images, always provide `sizes` to help the browser pick the right source:
+
+```tsx
+// Full width on mobile, half on desktop
+<Image
+  src="/hero.jpg"
+  alt="Hero"
+  fill
+  sizes="(max-width: 768px) 100vw, 50vw"
+/>
+
+// Grid: 1 column mobile, 2 tablet, 3 desktop
+<Image
+  src="/card.jpg"
+  alt="Card"
+  fill
+  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+/>
+```
+
+Without `sizes`, the browser downloads the largest image. Always specify `sizes` when the image is not full viewport width.
+
+## Priority for LCP Images
+
+Add `priority` to the Largest Contentful Paint (LCP) image -- typically the hero image or main product image:
+
+```tsx
+<Image
+  src="/hero.jpg"
+  alt="Main hero banner"
+  width={1200}
+  height={600}
+  priority                    // Disables lazy loading, preloads image
+/>
+```
+
+Only use `priority` on above-the-fold images. Do NOT add it to every image.
+
+## Remote Images
+
+Configure allowed remote image domains in `next.config.ts`:
+
+```tsx
+// next.config.ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.amazonaws.com',  // Wildcard subdomain
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.example.com',
+        pathname: '/images/**',         // Restrict to specific path
+      },
+    ],
+  },
+}
+
+export default nextConfig
+```
+
+## Placeholder and Loading
+
+```tsx
+// Blur placeholder for imported images
+import photo from '@/public/photo.jpg'
+<Image src={photo} alt="Photo" placeholder="blur" />
+
+// Blur placeholder for remote images (provide blurDataURL)
+<Image
+  src="https://cdn.example.com/photo.jpg"
+  alt="Photo"
+  width={800}
+  height={600}
+  placeholder="blur"
+  blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+/>
+
+// Custom placeholder
+<Image
+  src="/photo.jpg"
+  alt="Photo"
+  width={800}
+  height={600}
+  placeholder="empty"  // No placeholder (default)
+/>
+```
+
+## Responsive Image Patterns
+
+### Full-Width Hero
+```tsx
+<div className="relative w-full aspect-video">
+  <Image
+    src="/hero.jpg"
+    alt="Hero"
+    fill
+    priority
+    className="object-cover"
+    sizes="100vw"
+  />
+</div>
+```
+
+### Card Grid Image
+```tsx
+<div className="relative aspect-square">
+  <Image
+    src={product.image}
+    alt={product.name}
+    fill
+    className="object-cover rounded-lg"
+    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+  />
+</div>
+```
+
+### Avatar
+```tsx
+<Image
+  src={user.avatar}
+  alt={user.name}
+  width={40}
+  height={40}
+  className="rounded-full"
+/>
+```
+
+## Rules
+
+1. **Always use `next/image`** over `<img>` -- It handles optimization, lazy loading, and responsive sizing.
+2. **Always provide `alt` text** -- Descriptive for content images, empty string for decorative images.
+3. **Always provide `width` and `height`** or use `fill` -- Prevents Cumulative Layout Shift (CLS).
+4. **Always provide `sizes` with `fill`** -- Without it, the browser downloads the largest available image.
+5. **Use `priority` only for LCP images** -- Above-the-fold hero images and main content images.
+6. **Configure `remotePatterns`** in `next.config.ts` for all external image domains.
+7. **Use `placeholder="blur"`** for imported images to improve perceived loading speed.
+8. **Use `object-cover` or `object-contain`** with `fill` mode to control cropping behavior.

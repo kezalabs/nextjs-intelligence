@@ -1,0 +1,161 @@
+---
+description: Server actions with 'use server' directive, form handling, validation with Zod, mutation patterns, and revalidation
+alwaysApply: false
+---
+
+# Server Actions in Next.js 15
+
+## Defining Server Actions
+
+Server actions are async functions that execute on the server. Define them with `'use server'`:
+
+### Option 1: Inline in a Server Component
+```tsx
+export default function Page() {
+  async function createPost(formData: FormData) {
+    'use server'
+    const title = formData.get('title') as string
+    await db.post.create({ data: { title } })
+    revalidatePath('/posts')
+  }
+  return <form action={createPost}>...</form>
+}
+```
+
+### Option 2: Separate file (recommended for reuse)
+```tsx
+// app/actions/posts.ts
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+
+const CreatePostSchema = z.object({
+  title: z.string().min(1).max(200),
+  content: z.string().min(1),
+})
+
+export async function createPost(formData: FormData) {
+  const parsed = CreatePostSchema.safeParse({
+    title: formData.get('title'),
+    content: formData.get('content'),
+  })
+
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors }
+  }
+
+  await db.post.create({ data: parsed.data })
+  revalidatePath('/posts')
+  redirect('/posts')
+}
+```
+
+## Always Validate Input
+
+Server actions are public HTTP endpoints. NEVER trust the input:
+
+```tsx
+'use server'
+
+import { z } from 'zod'
+
+const schema = z.object({
+  email: z.string().email(),
+  name: z.string().min(2).max(100),
+})
+
+export async function updateProfile(formData: FormData) {
+  const parsed = schema.safeParse({
+    email: formData.get('email'),
+    name: formData.get('name'),
+  })
+
+  if (!parsed.success) {
+    return { success: false, errors: parsed.error.flatten().fieldErrors }
+  }
+
+  // Safe to use parsed.data
+  await db.user.update({ where: { id: userId }, data: parsed.data })
+  return { success: true }
+}
+```
+
+## Typed Return Values
+
+Define a consistent return type for all server actions:
+
+```tsx
+type ActionResult<T = void> =
+  | { success: true; data: T }
+  | { success: false; error: string; fieldErrors?: Record<string, string[]> }
+
+export async function createPost(formData: FormData): Promise<ActionResult<{ id: string }>> {
+  try {
+    const parsed = schema.safeParse(Object.fromEntries(formData))
+    if (!parsed.success) {
+      return { success: false, error: 'Validation failed', fieldErrors: parsed.error.flatten().fieldErrors }
+    }
+    const post = await db.post.create({ data: parsed.data })
+    revalidatePath('/posts')
+    return { success: true, data: { id: post.id } }
+  } catch (e) {
+    return { success: false, error: 'Failed to create post' }
+  }
+}
+```
+
+## Using with Forms and useActionState
+
+```tsx
+'use client'
+
+import { useActionState } from 'react'
+import { createPost } from '@/app/actions/posts'
+
+export function CreatePostForm() {
+  const [state, formAction, isPending] = useActionState(createPost, null)
+
+  return (
+    <form action={formAction}>
+      <input name="title" required />
+      {state?.fieldErrors?.title && <p className="text-red-500">{state.fieldErrors.title[0]}</p>}
+      <button type="submit" disabled={isPending}>
+        {isPending ? 'Creating...' : 'Create Post'}
+      </button>
+    </form>
+  )
+}
+```
+
+## Revalidation After Mutations
+
+Always revalidate stale data after a mutation:
+
+```tsx
+import { revalidatePath, revalidateTag } from 'next/cache'
+
+// Revalidate a specific path
+revalidatePath('/posts')
+
+// Revalidate a specific layout
+revalidatePath('/posts', 'layout')
+
+// Revalidate by cache tag
+revalidateTag('posts')
+
+// Redirect after successful mutation
+redirect('/posts')
+```
+
+## Rules
+
+1. **Server actions must be async functions** -- Synchronous functions will throw an error.
+2. **`'use server'` at top of file** makes ALL exports server actions. Use for action-only files.
+3. **`'use server'` inline** marks a single function as a server action within a server component.
+4. **Never expose sensitive logic** -- Server actions are HTTP endpoints; always authenticate and authorize.
+5. **Use `bind` for additional arguments** -- `const actionWithId = createPost.bind(null, postId)`.
+6. **Progressive enhancement** -- Forms using server actions work without JavaScript enabled.
+7. **Do NOT call server actions in `useEffect`** -- Use them with forms or event handlers in client components.
+8. **Check authentication** in every server action -- do not rely on middleware alone.

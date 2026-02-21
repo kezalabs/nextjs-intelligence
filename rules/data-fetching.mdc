@@ -1,0 +1,181 @@
+---
+description: Data fetching patterns in server components, React cache(), parallel fetching, streaming with Suspense, and avoiding client-side fetch
+alwaysApply: true
+---
+
+# Data Fetching in Next.js 15
+
+## Fetch in Server Components Directly
+
+Server Components can be async. Fetch data directly without `useEffect` or `useState`:
+
+```tsx
+export default async function PostsPage() {
+  const posts = await db.post.findMany()
+  return (
+    <ul>
+      {posts.map(post => <li key={post.id}>{post.title}</li>)}
+    </ul>
+  )
+}
+```
+
+## Fetch API with Caching
+
+Next.js extends the native `fetch` with caching options:
+
+```tsx
+// Cached (default in production) -- data is cached until manually revalidated
+const data = await fetch('https://api.example.com/data')
+
+// Time-based revalidation -- refetch after 3600 seconds
+const data = await fetch('https://api.example.com/data', {
+  next: { revalidate: 3600 },
+})
+
+// No caching -- always fetch fresh
+const data = await fetch('https://api.example.com/data', {
+  cache: 'no-store',
+})
+
+// Tagged for on-demand revalidation
+const data = await fetch('https://api.example.com/data', {
+  next: { tags: ['posts'] },
+})
+```
+
+## Request Deduplication with React `cache()`
+
+When multiple components fetch the same data, use `cache()` to deduplicate:
+
+```tsx
+// lib/data.ts
+import { cache } from 'react'
+
+export const getUser = cache(async (userId: string) => {
+  const user = await db.user.findUnique({ where: { id: userId } })
+  return user
+})
+```
+
+Now if `getUser('123')` is called in multiple components during the same render, the database query only runs once.
+
+## Parallel Data Fetching
+
+Avoid request waterfalls. Fetch independent data in parallel:
+
+```tsx
+// BAD -- Sequential (waterfall)
+export default async function Dashboard() {
+  const user = await getUser()       // Wait...
+  const posts = await getPosts()     // Then wait...
+  const analytics = await getStats() // Then wait...
+  return <DashboardView user={user} posts={posts} analytics={analytics} />
+}
+
+// GOOD -- Parallel
+export default async function Dashboard() {
+  const [user, posts, analytics] = await Promise.all([
+    getUser(),
+    getPosts(),
+    getStats(),
+  ])
+  return <DashboardView user={user} posts={posts} analytics={analytics} />
+}
+```
+
+## Streaming with Suspense
+
+For the best user experience, stream slow data with Suspense:
+
+```tsx
+import { Suspense } from 'react'
+
+export default function Dashboard() {
+  return (
+    <div>
+      <h1>Dashboard</h1>
+      {/* Fast data renders immediately */}
+      <UserProfile />
+
+      {/* Slow data streams in */}
+      <Suspense fallback={<AnalyticsSkeleton />}>
+        <AnalyticsPanel />
+      </Suspense>
+
+      <Suspense fallback={<RecommendationsSkeleton />}>
+        <Recommendations />
+      </Suspense>
+    </div>
+  )
+}
+
+// This component fetches its own data
+async function AnalyticsPanel() {
+  const data = await getAnalytics() // Slow query
+  return <Analytics data={data} />
+}
+```
+
+## Preloading Data
+
+Start fetching data early to avoid waterfalls in nested components:
+
+```tsx
+// lib/data.ts
+import { cache } from 'react'
+
+export const getPost = cache(async (id: string) => {
+  return await db.post.findUnique({ where: { id } })
+})
+
+export function preloadPost(id: string) {
+  void getPost(id) // Start fetching without awaiting
+}
+```
+
+```tsx
+// page.tsx
+import { preloadPost, getPost } from '@/lib/data'
+
+export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  preloadPost(id) // Start fetching immediately
+  // ... other work
+  const post = await getPost(id) // Will use the already-started request
+  return <Post data={post} />
+}
+```
+
+## Data Fetching in Client Components
+
+When you genuinely need client-side data fetching (real-time updates, user interactions):
+
+```tsx
+'use client'
+
+import useSWR from 'swr'
+
+const fetcher = (url: string) => fetch(url).then(res => res.json())
+
+export function LiveNotifications() {
+  const { data, error, isLoading } = useSWR('/api/notifications', fetcher, {
+    refreshInterval: 5000,
+  })
+
+  if (isLoading) return <Skeleton />
+  if (error) return <ErrorMessage />
+  return <NotificationList items={data} />
+}
+```
+
+## Rules
+
+1. **Default to server-side fetching** -- Fetch in server components. Only use client-side fetching for real-time data or user-triggered fetches.
+2. **Never use `useEffect` + `useState` for initial data** -- This causes loading flashes, layout shifts, and doubles the work.
+3. **Use `Promise.all` for parallel fetches** -- Avoid sequential waterfalls.
+4. **Wrap slow data in Suspense** -- Show instant UI for the fast parts.
+5. **Use `cache()` from React** for request deduplication within a single render.
+6. **Tag fetches for on-demand revalidation** -- `next: { tags: ['posts'] }` enables `revalidateTag('posts')`.
+7. **Do NOT use `getServerSideProps` or `getStaticProps`** -- These are Pages Router. Fetch directly in components.
+8. **Handle errors** -- Either use `error.tsx` boundaries or try/catch with graceful fallbacks.

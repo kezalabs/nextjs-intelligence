@@ -1,0 +1,79 @@
+---
+description: Core Next.js 15 App Router file conventions, route groups, parallel routes, and intercepting routes
+alwaysApply: true
+---
+
+# Next.js 15 App Router Conventions
+
+## File Conventions
+
+Every route segment in `app/` can export these special files. Use them consistently:
+
+- **page.tsx** -- The unique UI for a route. Makes the route publicly accessible. Must export a default React component.
+- **layout.tsx** -- Shared UI that wraps `page.tsx` and nested segments. Receives `children` prop. Persists across navigations (does NOT re-render).
+- **loading.tsx** -- Instant loading UI shown while the page streams in. Wraps page in a React Suspense boundary automatically.
+- **error.tsx** -- Error boundary for the segment. Must be a Client Component (`'use client'`). Receives `error` and `reset` props.
+- **not-found.tsx** -- UI shown when `notFound()` is thrown within the segment.
+- **template.tsx** -- Like layout but re-mounts on every navigation. Use when you need fresh state per navigation (animations, per-page logging).
+- **default.tsx** -- Fallback for parallel route slots when the current URL does not match. Required to avoid 404 on hard refresh with parallel routes.
+- **route.ts** -- API route handler. Cannot coexist with `page.tsx` in the same segment.
+
+## Route Organization
+
+### Route Groups: `(folderName)`
+Use parentheses to organize routes without affecting the URL:
+```
+app/
+  (marketing)/
+    about/page.tsx      → /about
+    blog/page.tsx       → /blog
+  (dashboard)/
+    settings/page.tsx   → /settings
+```
+Route groups can have their own `layout.tsx` for segment-specific layouts.
+
+### Parallel Routes: `@slotName`
+Render multiple pages simultaneously in the same layout:
+```
+app/
+  @analytics/page.tsx
+  @team/page.tsx
+  layout.tsx           → receives { analytics, team, children } props
+```
+Rules:
+- Each slot is a prop passed to the parent layout.
+- Slots do NOT affect the URL structure.
+- Always provide `default.tsx` in each slot for hard-refresh fallback.
+- Parallel routes enable conditional rendering and independent loading/error states.
+
+### Intercepting Routes
+Use to show a route in a modal while preserving context:
+- `(.)` -- intercepts same level
+- `(..)` -- intercepts one level above
+- `(..)(..)` -- intercepts two levels above
+- `(...)` -- intercepts from root `app/`
+
+Example: Photo modal that intercepts `/photos/[id]`:
+```
+app/
+  @modal/(.)photos/[id]/page.tsx   → opens in modal
+  photos/[id]/page.tsx             → full page (direct navigation)
+```
+
+## Key Rules
+
+1. **Never place components directly in `app/`** -- Only special files (page, layout, loading, error, etc.) and route folders belong in `app/`.
+2. **Co-locate non-route files** in the same folder with an underscore prefix or use `_components/` folders: these are ignored by the router.
+3. **Every `page.tsx` must export a default component** -- named exports will not be rendered.
+4. **The root `app/layout.tsx` is mandatory** -- it must include `<html>` and `<body>` tags.
+5. **Use `redirect()` from `next/navigation`** for server-side redirects, not `router.push()` in server components.
+6. **Dynamic segments use brackets**: `[slug]`, `[...catchAll]`, `[[...optionalCatchAll]]`.
+7. **Route handlers (`route.ts`) and pages (`page.tsx`) cannot coexist** in the same directory.
+8. **Prefer Server Components by default.** Only add `'use client'` when you need interactivity.
+
+## Common Mistakes to Avoid
+
+- Do NOT use `getServerSideProps`, `getStaticProps`, or `getInitialProps` -- these are Pages Router patterns.
+- Do NOT wrap the entire app in a client-side provider at the root layout. Instead, create a separate `providers.tsx` client component and use it inside the root layout.
+- Do NOT use `next/router` -- use `next/navigation` instead (`useRouter`, `usePathname`, `useSearchParams`).
+- Do NOT forget that `layout.tsx` receives `params` as a Promise in Next.js 15 -- always `await params`.

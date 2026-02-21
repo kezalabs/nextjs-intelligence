@@ -1,0 +1,179 @@
+---
+description: Next.js middleware configuration, matcher patterns, authentication checks, redirects, headers, and Edge runtime constraints
+alwaysApply: false
+---
+
+# Middleware in Next.js 15
+
+## Setup
+
+Create `middleware.ts` at the project root (same level as `app/` or `src/`):
+
+```tsx
+// middleware.ts
+import { NextRequest, NextResponse } from 'next/server'
+
+export function middleware(request: NextRequest) {
+  // Runs before every matched request
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: [
+    // Match all paths except static files and _next
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
+}
+```
+
+## Matcher Configuration
+
+```tsx
+export const config = {
+  matcher: [
+    '/dashboard/:path*',    // Match /dashboard and all sub-paths
+    '/api/:path*',           // Match all API routes
+    '/((?!public).*)',       // Match everything except /public
+  ],
+}
+```
+
+Matcher supports:
+- `:path` -- single segment wildcard
+- `:path*` -- zero or more segments
+- `(regex)` -- inline regex patterns
+
+## Authentication Pattern
+
+```tsx
+import { NextRequest, NextResponse } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+
+const protectedRoutes = ['/dashboard', '/settings', '/admin']
+const authRoutes = ['/login', '/register']
+
+export async function middleware(request: NextRequest) {
+  const token = await getToken({ req: request })
+  const { pathname } = request.nextUrl
+
+  // Redirect authenticated users away from auth pages
+  if (authRoutes.some(route => pathname.startsWith(route)) && token) {
+    return NextResponse.redirect(new URL('/dashboard', request.url))
+  }
+
+  // Redirect unauthenticated users to login
+  if (protectedRoutes.some(route => pathname.startsWith(route)) && !token) {
+    const loginUrl = new URL('/login', request.url)
+    loginUrl.searchParams.set('callbackUrl', pathname)
+    return NextResponse.redirect(loginUrl)
+  }
+
+  return NextResponse.next()
+}
+```
+
+## Adding Headers
+
+```tsx
+export function middleware(request: NextRequest) {
+  const response = NextResponse.next()
+
+  // Security headers
+  response.headers.set('X-Frame-Options', 'DENY')
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+
+  // Custom headers
+  response.headers.set('x-pathname', request.nextUrl.pathname)
+
+  return response
+}
+```
+
+## Redirects and Rewrites
+
+```tsx
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Redirect old paths
+  if (pathname === '/old-blog') {
+    return NextResponse.redirect(new URL('/blog', request.url), 301)
+  }
+
+  // Rewrite (internal proxy -- URL stays the same)
+  if (pathname.startsWith('/docs')) {
+    return NextResponse.rewrite(new URL(`/documentation${pathname}`, request.url))
+  }
+
+  return NextResponse.next()
+}
+```
+
+## Internationalization
+
+```tsx
+const locales = ['en', 'fr', 'de', 'ja']
+const defaultLocale = 'en'
+
+function getLocale(request: NextRequest): string {
+  const acceptLanguage = request.headers.get('accept-language') || ''
+  const preferred = acceptLanguage.split(',')[0]?.split('-')[0]
+  return locales.includes(preferred) ? preferred : defaultLocale
+}
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Check if pathname has a locale prefix
+  const hasLocale = locales.some(
+    locale => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
+  )
+
+  if (hasLocale) return NextResponse.next()
+
+  // Redirect to locale-prefixed path
+  const locale = getLocale(request)
+  return NextResponse.redirect(new URL(`/${locale}${pathname}`, request.url))
+}
+```
+
+## Rate Limiting (Simple)
+
+```tsx
+const rateLimit = new Map<string, { count: number; timestamp: number }>()
+
+export function middleware(request: NextRequest) {
+  if (!request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.next()
+  }
+
+  const ip = request.headers.get('x-forwarded-for') || 'anonymous'
+  const now = Date.now()
+  const windowMs = 60_000 // 1 minute
+  const maxRequests = 60
+
+  const entry = rateLimit.get(ip)
+  if (entry && now - entry.timestamp < windowMs) {
+    if (entry.count >= maxRequests) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+    entry.count++
+  } else {
+    rateLimit.set(ip, { count: 1, timestamp: now })
+  }
+
+  return NextResponse.next()
+}
+```
+
+## Rules
+
+1. **Middleware runs on the Edge runtime** -- No Node.js APIs (`fs`, `child_process`, etc.). Limited to Web APIs.
+2. **Keep middleware lightweight** -- It runs on EVERY matched request. Avoid heavy computation or database queries.
+3. **One middleware file per project** -- There is only one `middleware.ts` at the root.
+4. **Use matcher to limit scope** -- Do not run middleware on static assets.
+5. **Middleware cannot render UI** -- It can only redirect, rewrite, set headers, or return responses.
+6. **Do NOT use `cookies().set()` from `next/headers`** in middleware -- Use `response.cookies.set()` instead.
+7. **Middleware runs before the cache** -- It executes on every request, even for cached routes.
+8. **Test middleware thoroughly** -- Bugs in middleware affect every matched route.
