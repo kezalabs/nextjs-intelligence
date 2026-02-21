@@ -1,11 +1,11 @@
 ---
 name: Add Authentication
-description: Integrate NextAuth.js v5 or Clerk into a Next.js 15 project with middleware protection, session access, and login/logout flows
+description: Integrate NextAuth.js v5 or Clerk into a Next.js 15+ project with middleware protection, session access, and login/logout flows
 ---
 
 ## When to use
 
-Use this skill when you need to add user authentication to a Next.js 15 App Router project. This covers setup, middleware-based route protection, session access in both server and client components, and sign-in/sign-out flows.
+Use this skill when you need to add user authentication to a Next.js 15+ App Router project. This covers setup, middleware-based route protection, session access in both server and client components, and sign-in/sign-out flows.
 
 ## Steps
 

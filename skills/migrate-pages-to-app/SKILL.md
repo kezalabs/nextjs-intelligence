@@ -9,7 +9,7 @@ Use this skill when you have an existing Next.js project using the Pages Router 
 
 ## Steps
 
-1. **Upgrade to Next.js 15** (if not already):
+1. **Upgrade to Next.js 15+** (if not already):
    ```bash
    pnpm add next@latest react@latest react-dom@latest
    ```

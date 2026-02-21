@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": "./scripts/check-use-client.sh",
+        "matcher": "*.tsx"
+      }
+    ]
+  }
+}

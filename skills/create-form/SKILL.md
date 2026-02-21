@@ -1,11 +1,11 @@
 ---
 name: Create Form
-description: Build a Next.js 15 form with server action, useActionState, progressive enhancement, validation feedback, and pending states
+description: Build a Next.js 15+ form with server action, useActionState, progressive enhancement, validation feedback, and pending states
 ---
 
 ## When to use
 
-Use this skill when building a form that submits data in a Next.js 15 App Router project. This pattern provides progressive enhancement (works without JS), optimistic pending states, and server-side validation feedback.
+Use this skill when building a form that submits data in a Next.js 15+ App Router project. This pattern provides progressive enhancement (works without JS), optimistic pending states, and server-side validation feedback.
 
 ## Steps
 

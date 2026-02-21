@@ -3,7 +3,7 @@ description: Data fetching patterns in server components, React cache(), paralle
 alwaysApply: true
 ---
 
-# Data Fetching in Next.js 15
+# Data Fetching in Next.js 15+
 
 ## Fetch in Server Components Directly
 

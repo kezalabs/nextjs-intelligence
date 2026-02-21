@@ -1,13 +1,15 @@
 ---
-description: Tailwind CSS v4 with Next.js 15, content configuration, cn() utility, responsive patterns, dark mode with next-themes
+description: Tailwind CSS v4 with Next.js 15+, content configuration, cn() utility, responsive patterns, dark mode with next-themes
 alwaysApply: false
 ---
 
-# Tailwind CSS with Next.js 15
+# Tailwind CSS with Next.js 15+
 
 ## Tailwind v4 Setup
 
-Tailwind v4 uses a CSS-first configuration approach:
+Tailwind v4 uses a CSS-first configuration approach. In Next.js 16, Tailwind CSS v4 is the default when scaffolding new projects with `create-next-app`.
+
+> **Next.js 16:** New projects use `@import "tailwindcss"` by default instead of the older `@tailwind base/components/utilities` directives. If migrating from Tailwind v3, update your `globals.css` to use the v4 syntax below.
 
 ```css
 /* app/globals.css */

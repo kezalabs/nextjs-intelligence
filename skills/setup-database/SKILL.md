@@ -1,11 +1,11 @@
 ---
 name: Setup Database
-description: Configure Prisma or Drizzle ORM with connection pooling, schema definition, migrations, and server-only data access in Next.js 15
+description: Configure Prisma or Drizzle ORM with connection pooling, schema definition, migrations, and server-only data access in Next.js 15+
 ---
 
 ## When to use
 
-Use this skill when setting up a database for a Next.js 15 project. This covers both Prisma and Drizzle ORM with PostgreSQL, including connection pooling for serverless environments.
+Use this skill when setting up a database for a Next.js 15+ project. This covers both Prisma and Drizzle ORM with PostgreSQL, including connection pooling for serverless environments.
 
 ## Steps
 

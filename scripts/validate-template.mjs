@@ -45,13 +45,26 @@ if (!existsSync(pluginJsonPath)) {
       if (!pluginJson[field]) {
         error(`plugin.json missing required field: ${field}`)
       } else {
-        pass(`plugin.json has "${field}": "${pluginJson[field]}"`)
+        const display = typeof pluginJson[field] === 'object'
+          ? JSON.stringify(pluginJson[field])
+          : pluginJson[field]
+        pass(`plugin.json has "${field}": ${display}`)
       }
     }
 
     // Validate version format
     if (pluginJson.version && !/^\d+\.\d+\.\d+$/.test(pluginJson.version)) {
       error(`plugin.json version "${pluginJson.version}" is not valid semver (expected X.Y.Z)`)
+    }
+
+    // Check for new component type paths
+    const componentPaths = ['agents', 'commands', 'hooks', 'mcpServers']
+    for (const field of componentPaths) {
+      if (pluginJson[field]) {
+        pass(`plugin.json has "${field}": "${pluginJson[field]}"`)
+      } else {
+        warn(`plugin.json missing optional field: ${field}`)
+      }
     }
   } catch (e) {
     error(`plugin.json is not valid JSON: ${e.message}`)
@@ -169,7 +182,185 @@ if (!existsSync(skillsDir)) {
   }
 }
 
-// ─── 4. Check that no build system files exist ──────────────────────────────
+// ─── 4. Check agent files (.md) ─────────────────────────────────────────────
+
+console.log('\n--- Checking agent files ---')
+
+const agentsDir = join(ROOT, 'agents')
+if (!existsSync(agentsDir)) {
+  error('agents/ directory does not exist')
+} else {
+  const agentFiles = readdirSync(agentsDir).filter(f => f.endsWith('.md'))
+
+  if (agentFiles.length === 0) {
+    error('No .md files found in agents/')
+  } else {
+    pass(`Found ${agentFiles.length} agent file(s)`)
+  }
+
+  for (const file of agentFiles) {
+    const content = readFileSync(join(agentsDir, file), 'utf-8')
+
+    // Check frontmatter
+    if (!content.startsWith('---')) {
+      error(`agents/${file}: Missing frontmatter (must start with ---)`)
+      continue
+    }
+
+    const frontmatterEnd = content.indexOf('---', 3)
+    if (frontmatterEnd === -1) {
+      error(`agents/${file}: Frontmatter not closed (missing closing ---)`)
+      continue
+    }
+
+    const frontmatter = content.slice(3, frontmatterEnd).trim()
+
+    if (!frontmatter.includes('name:')) {
+      error(`agents/${file}: Missing "name" in frontmatter`)
+    }
+
+    if (!frontmatter.includes('description:')) {
+      error(`agents/${file}: Missing "description" in frontmatter`)
+    }
+
+    const body = content.slice(frontmatterEnd + 3).trim()
+    if (body.length < 100) {
+      warn(`agents/${file}: Body content is very short (${body.length} chars). Agents should have detailed instructions.`)
+    } else {
+      pass(`agents/${file}: Valid frontmatter, ${body.length} chars of content`)
+    }
+  }
+}
+
+// ─── 5. Check command files (.md) ───────────────────────────────────────────
+
+console.log('\n--- Checking command files ---')
+
+const commandsDir = join(ROOT, 'commands')
+if (!existsSync(commandsDir)) {
+  error('commands/ directory does not exist')
+} else {
+  const commandFiles = readdirSync(commandsDir).filter(f => f.endsWith('.md'))
+
+  if (commandFiles.length === 0) {
+    error('No .md files found in commands/')
+  } else {
+    pass(`Found ${commandFiles.length} command file(s)`)
+  }
+
+  for (const file of commandFiles) {
+    const content = readFileSync(join(commandsDir, file), 'utf-8')
+
+    // Check frontmatter
+    if (!content.startsWith('---')) {
+      error(`commands/${file}: Missing frontmatter (must start with ---)`)
+      continue
+    }
+
+    const frontmatterEnd = content.indexOf('---', 3)
+    if (frontmatterEnd === -1) {
+      error(`commands/${file}: Frontmatter not closed (missing closing ---)`)
+      continue
+    }
+
+    const frontmatter = content.slice(3, frontmatterEnd).trim()
+
+    if (!frontmatter.includes('name:')) {
+      error(`commands/${file}: Missing "name" in frontmatter`)
+    }
+
+    if (!frontmatter.includes('description:')) {
+      error(`commands/${file}: Missing "description" in frontmatter`)
+    }
+
+    const body = content.slice(frontmatterEnd + 3).trim()
+    if (body.length < 100) {
+      warn(`commands/${file}: Body content is very short (${body.length} chars). Commands should have detailed step-by-step instructions.`)
+    } else {
+      pass(`commands/${file}: Valid frontmatter, ${body.length} chars of content`)
+    }
+  }
+}
+
+// ─── 6. Check hooks configuration ──────────────────────────────────────────
+
+console.log('\n--- Checking hooks ---')
+
+const hooksJsonPath = join(ROOT, 'hooks', 'hooks.json')
+if (!existsSync(hooksJsonPath)) {
+  error('hooks/hooks.json does not exist')
+} else {
+  try {
+    const hooksJson = JSON.parse(readFileSync(hooksJsonPath, 'utf-8'))
+
+    if (!hooksJson.hooks) {
+      error('hooks.json missing "hooks" field')
+    } else {
+      const hookTypes = Object.keys(hooksJson.hooks)
+      pass(`hooks.json has ${hookTypes.length} hook type(s): ${hookTypes.join(', ')}`)
+
+      // Validate each hook entry has required fields
+      for (const [hookType, entries] of Object.entries(hooksJson.hooks)) {
+        if (!Array.isArray(entries)) {
+          error(`hooks.json "${hookType}" should be an array`)
+          continue
+        }
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i]
+          if (!entry.command) {
+            error(`hooks.json "${hookType}[${i}]" missing "command" field`)
+          }
+          if (!entry.matcher) {
+            warn(`hooks.json "${hookType}[${i}]" missing "matcher" field (will match all files)`)
+          }
+          // Check that the command script exists
+          if (entry.command) {
+            const scriptPath = join(ROOT, entry.command)
+            if (!existsSync(scriptPath)) {
+              error(`hooks.json "${hookType}[${i}]" command "${entry.command}" does not exist at ${scriptPath}`)
+            } else {
+              pass(`hooks.json "${hookType}[${i}]": ${entry.command} (matcher: ${entry.matcher || '*'})`)
+            }
+          }
+        }
+      }
+    }
+  } catch (e) {
+    error(`hooks/hooks.json is not valid JSON: ${e.message}`)
+  }
+}
+
+// ─── 7. Check MCP configuration ────────────────────────────────────────────
+
+console.log('\n--- Checking MCP configuration ---')
+
+const mcpJsonPath = join(ROOT, '.mcp.json')
+if (!existsSync(mcpJsonPath)) {
+  warn('.mcp.json does not exist (optional -- MCP server integration)')
+} else {
+  try {
+    const mcpJson = JSON.parse(readFileSync(mcpJsonPath, 'utf-8'))
+
+    if (!mcpJson.mcpServers) {
+      error('.mcp.json missing "mcpServers" field')
+    } else {
+      const serverNames = Object.keys(mcpJson.mcpServers)
+      pass(`.mcp.json has ${serverNames.length} MCP server(s): ${serverNames.join(', ')}`)
+
+      for (const [name, config] of Object.entries(mcpJson.mcpServers)) {
+        if (!config.command) {
+          error(`.mcp.json server "${name}" missing "command" field`)
+        } else {
+          pass(`.mcp.json server "${name}": ${config.command} ${(config.args || []).join(' ')}`)
+        }
+      }
+    }
+  } catch (e) {
+    error(`.mcp.json is not valid JSON: ${e.message}`)
+  }
+}
+
+// ─── 8. Check that no build system files exist ──────────────────────────────
 
 console.log('\n--- Checking for prohibited files ---')
 
@@ -182,7 +373,7 @@ for (const file of prohibited) {
   }
 }
 
-// ─── 5. Check for required project files ────────────────────────────────────
+// ─── 9. Check for required project files ────────────────────────────────────
 
 console.log('\n--- Checking required project files ---')
 

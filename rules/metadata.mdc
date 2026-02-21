@@ -3,7 +3,7 @@ description: Static and dynamic metadata, Open Graph, Twitter cards, robots.txt,
 alwaysApply: false
 ---
 
-# Metadata in Next.js 15
+# Metadata in Next.js 15+
 
 ## Static Metadata
 
@@ -14,12 +14,12 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'My App',
-  description: 'A Next.js 15 application',
+  description: 'A Next.js application',
   keywords: ['next.js', 'react', 'typescript'],
   authors: [{ name: 'Keza Labs' }],
   openGraph: {
     title: 'My App',
-    description: 'A Next.js 15 application',
+    description: 'A Next.js application',
     url: 'https://myapp.com',
     siteName: 'My App',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'My App' }],
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'My App',
-    description: 'A Next.js 15 application',
+    description: 'A Next.js application',
     images: ['/og-image.png'],
     creator: '@handle',
   },

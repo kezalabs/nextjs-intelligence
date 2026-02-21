@@ -3,7 +3,7 @@ description: Authentication patterns with NextAuth.js v5 and Clerk, middleware-b
 alwaysApply: false
 ---
 
-# Authentication in Next.js 15
+# Authentication in Next.js 15+
 
 ## NextAuth.js v5 (Auth.js) Setup
 

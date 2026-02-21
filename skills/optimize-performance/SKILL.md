@@ -1,11 +1,11 @@
 ---
 name: Optimize Performance
-description: Audit and improve Next.js 15 app performance with bundle analysis, image optimization, code splitting, caching, and Core Web Vitals
+description: Audit and improve Next.js 15+ app performance with bundle analysis, image optimization, code splitting, caching, and Core Web Vitals
 ---
 
 ## When to use
 
-Use this skill when your Next.js 15 application has performance issues, slow page loads, poor Core Web Vitals scores, or a large JavaScript bundle. This guides you through a systematic performance audit and optimization.
+Use this skill when your Next.js 15+ application has performance issues, slow page loads, poor Core Web Vitals scores, or a large JavaScript bundle. This guides you through a systematic performance audit and optimization.
 
 ## Steps
 

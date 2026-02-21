@@ -3,7 +3,7 @@ description: API route handlers in app directory with route.ts, HTTP methods, Ne
 alwaysApply: false
 ---
 
-# Route Handlers in Next.js 15
+# Route Handlers in Next.js 15+
 
 ## Basics
 
@@ -56,7 +56,7 @@ export async function DELETE(request: NextRequest) {
 
 ## Dynamic Route Parameters
 
-In Next.js 15, route params are a Promise:
+In Next.js 15+, route params are a Promise:
 
 ```tsx
 export async function GET(

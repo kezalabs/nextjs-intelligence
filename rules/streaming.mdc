@@ -3,7 +3,7 @@ description: Streaming UI with loading.tsx, Suspense boundaries, progressive ren
 alwaysApply: false
 ---
 
-# Streaming and Progressive Rendering in Next.js 15
+# Streaming and Progressive Rendering in Next.js 15+
 
 ## How Streaming Works
 

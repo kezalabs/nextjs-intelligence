@@ -3,7 +3,7 @@ description: Server actions with 'use server' directive, form handling, validati
 alwaysApply: false
 ---
 
-# Server Actions in Next.js 15
+# Server Actions in Next.js 15+
 
 ## Defining Server Actions
 

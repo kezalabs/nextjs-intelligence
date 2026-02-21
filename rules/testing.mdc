@@ -1,9 +1,9 @@
 ---
-description: Testing Next.js 15 apps with Vitest for unit tests, Playwright for E2E, testing server components, route handlers, and mocking patterns
+description: Testing Next.js 15+ apps with Vitest for unit tests, Playwright for E2E, testing server components, route handlers, and mocking patterns
 alwaysApply: false
 ---
 
-# Testing Next.js 15 Applications
+# Testing Next.js 15+ Applications
 
 ## Vitest Setup
 

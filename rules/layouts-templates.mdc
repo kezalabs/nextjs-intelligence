@@ -3,7 +3,7 @@ description: Layout persistence, template re-mounting, nested layouts, root layo
 alwaysApply: false
 ---
 
-# Layouts and Templates in Next.js 15
+# Layouts and Templates in Next.js 15+
 
 ## Layouts: Persistent Shared UI
 
@@ -40,7 +40,7 @@ const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: { template: '%s | My App', default: 'My App' },
-  description: 'Built with Next.js 15',
+  description: 'Built with Next.js',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -85,7 +85,7 @@ Layouts nest automatically. The dashboard page renders inside:
 
 ### Layout Params
 
-In Next.js 15, layout params are a Promise:
+In Next.js 15+, layout params are a Promise:
 
 ```tsx
 type LayoutProps = {

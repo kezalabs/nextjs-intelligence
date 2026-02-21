@@ -1,11 +1,11 @@
 ---
 name: Setup Testing
-description: Configure Vitest for unit/integration tests and Playwright for E2E tests in a Next.js 15 App Router project
+description: Configure Vitest for unit/integration tests and Playwright for E2E tests in a Next.js 15+ App Router project
 ---
 
 ## When to use
 
-Use this skill when setting up a testing infrastructure for a Next.js 15 project from scratch. This configures Vitest with React Testing Library for component and unit tests, and Playwright for end-to-end browser tests.
+Use this skill when setting up a testing infrastructure for a Next.js 15+ project from scratch. This configures Vitest with React Testing Library for component and unit tests, and Playwright for end-to-end browser tests.
 
 ## Steps
 

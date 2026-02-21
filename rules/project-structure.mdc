@@ -1,9 +1,9 @@
 ---
-description: File organization, co-location patterns, feature-based structure, lib/ conventions, and naming standards for Next.js 15 projects
+description: File organization, co-location patterns, feature-based structure, lib/ conventions, and naming standards for Next.js 15+ projects
 alwaysApply: true
 ---
 
-# Project Structure for Next.js 15
+# Project Structure for Next.js 15+
 
 ## Recommended Directory Layout
 

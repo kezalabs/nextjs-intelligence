@@ -1,6 +1,6 @@
 ---
 name: Create Server Action
-description: Create a Next.js 15 server action with Zod validation, typed return values, error handling, and cache revalidation
+description: Create a Next.js 15+ server action with Zod validation, typed return values, error handling, and cache revalidation
 ---
 
 ## When to use

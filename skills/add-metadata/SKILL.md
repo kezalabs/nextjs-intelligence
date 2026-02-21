@@ -1,11 +1,11 @@
 ---
 name: Add Metadata
-description: Add comprehensive SEO metadata, Open Graph tags, Twitter cards, structured data, and file-based metadata to Next.js 15 pages
+description: Add comprehensive SEO metadata, Open Graph tags, Twitter cards, structured data, and file-based metadata to Next.js 15+ pages
 ---
 
 ## When to use
 
-Use this skill when you need to add or improve SEO metadata on a Next.js 15 page. This covers static metadata, dynamic metadata with `generateMetadata`, Open Graph images, Twitter cards, structured data (JSON-LD), and file-based metadata like robots.txt and sitemap.xml.
+Use this skill when you need to add or improve SEO metadata on a Next.js 15+ page. This covers static metadata, dynamic metadata with `generateMetadata`, Open Graph images, Twitter cards, structured data (JSON-LD), and file-based metadata like robots.txt and sitemap.xml.
 
 ## Steps
 

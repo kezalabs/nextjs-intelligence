@@ -1,9 +1,9 @@
 ---
-description: TypeScript strict mode, Next.js 15 typing patterns for PageProps, LayoutProps, Promise params, Metadata, SearchParams, and avoiding 'any'
+description: TypeScript strict mode, Next.js 15+ typing patterns for PageProps, LayoutProps, Promise params, Metadata, SearchParams, and avoiding 'any'
 alwaysApply: true
 ---
 
-# TypeScript in Next.js 15
+# TypeScript in Next.js 15+
 
 ## Strict Configuration
 
@@ -24,9 +24,9 @@ Ensure `tsconfig.json` has strict mode enabled:
 }
 ```
 
-## Next.js 15 Page Props (BREAKING CHANGE)
+## Next.js 15+ Page Props (BREAKING CHANGE from 14)
 
-In Next.js 15, `params` and `searchParams` are **Promises**. Always `await` them:
+In Next.js 15+, `params` and `searchParams` are **Promises**. Always `await` them:
 
 ```tsx
 // app/blog/[slug]/page.tsx
@@ -192,7 +192,7 @@ type SearchParams = { [key: string]: string | string[] | undefined }
 ## Rules
 
 1. **Always use `strict: true`** in tsconfig.json. No exceptions.
-2. **`params` and `searchParams` are Promises in Next.js 15** -- Always `await` them.
+2. **`params` and `searchParams` are Promises in Next.js 15+** -- Always `await` them. This applies to both Next.js 15 and 16.
 3. **Never use `any`** -- Use `unknown` and narrow with type guards, or define proper types.
 4. **Use `type` over `interface`** for component props -- Types are more flexible with unions and intersections.
 5. **Type server action return values** -- Define a consistent `ActionState` or `ActionResult` type.

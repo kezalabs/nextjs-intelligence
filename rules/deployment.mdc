@@ -3,7 +3,7 @@ description: Deployment patterns for Vercel, Docker standalone output, environme
 alwaysApply: false
 ---
 
-# Deploying Next.js 15
+# Deploying Next.js 15+
 
 ## Vercel (Recommended)
 
@@ -125,6 +125,8 @@ NEXT_PUBLIC_APP_NAME=My App
 ```
 
 ## Build Optimization
+
+> **Next.js 16:** Turbopack is the default bundler, replacing Webpack. Builds are significantly faster. The `@next/bundle-analyzer` still works but may require Turbopack-compatible configuration.
 
 ### Analyze Bundle Size
 ```bash

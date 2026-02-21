@@ -3,7 +3,7 @@ description: Next.js middleware configuration, matcher patterns, authentication 
 alwaysApply: false
 ---
 
-# Middleware in Next.js 15
+# Middleware in Next.js 15+
 
 ## Setup
 

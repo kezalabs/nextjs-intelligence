@@ -1,11 +1,11 @@
 ---
 name: Create Page
-description: Scaffold a new Next.js 15 App Router page with page.tsx, loading.tsx, error.tsx, and generateMetadata
+description: Scaffold a new Next.js 15+ App Router page with page.tsx, loading.tsx, error.tsx, and generateMetadata
 ---
 
 ## When to use
 
-Use this skill when you need to create a new page in a Next.js 15 App Router project. This scaffolds all the necessary files for a production-ready route segment: the page component, a loading skeleton, an error boundary, and SEO metadata.
+Use this skill when you need to create a new page in a Next.js 15+ App Router project. This scaffolds all the necessary files for a production-ready route segment: the page component, a loading skeleton, an error boundary, and SEO metadata.
 
 ## Steps
 

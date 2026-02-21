@@ -3,7 +3,7 @@ description: Dynamic route segments [slug], catch-all routes, optional catch-all
 alwaysApply: false
 ---
 
-# Dynamic Routes in Next.js 15
+# Dynamic Routes in Next.js 15+
 
 ## Dynamic Segments
 
@@ -15,7 +15,7 @@ app/users/[id]/page.tsx          → /users/123
 app/shop/[category]/[item]/page.tsx → /shop/electronics/laptop
 ```
 
-### Accessing Params (Next.js 15 -- Promise)
+### Accessing Params (Next.js 15+ -- Promise)
 
 ```tsx
 type PageProps = {
@@ -191,7 +191,7 @@ export default async function BlogPost({ params }: Props) {
 
 ## Rules
 
-1. **Always `await params`** in Next.js 15 -- Params are Promises, not plain objects.
+1. **Always `await params`** in Next.js 15+ -- Params are Promises, not plain objects.
 2. **Use `generateStaticParams`** for known dynamic paths to benefit from static generation.
 3. **Set `dynamicParams = false`** when you want strict 404s for unknown paths (e.g., CMS with a fixed set of pages).
 4. **Use catch-all `[...slug]`** for tree-like content (docs, nested categories).

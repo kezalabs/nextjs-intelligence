@@ -1,11 +1,11 @@
 ---
 name: Create API Route
-description: Scaffold a Next.js 15 route handler with proper typing, error handling, input validation, and CORS support
+description: Scaffold a Next.js 15+ route handler with proper typing, error handling, input validation, and CORS support
 ---
 
 ## When to use
 
-Use this skill when you need to create an API endpoint in Next.js 15 for external consumers, webhooks, or non-form interactions. For mutations triggered by forms, prefer server actions instead.
+Use this skill when you need to create an API endpoint in Next.js 15+ for external consumers, webhooks, or non-form interactions. For mutations triggered by forms, prefer server actions instead.
 
 ## Steps
 

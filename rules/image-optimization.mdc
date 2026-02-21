@@ -3,7 +3,7 @@ description: next/image component usage, width/height requirements, fill mode, s
 alwaysApply: false
 ---
 
-# Image Optimization in Next.js 15
+# Image Optimization in Next.js 15+
 
 ## The `next/image` Component
 

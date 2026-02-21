@@ -1,11 +1,20 @@
 {
   "name": "nextjs-intelligence",
   "displayName": "Next.js Intelligence",
-  "version": "0.1.0",
-  "description": "Framework-specific rules and skills for Next.js 15 App Router development. Get opinionated, battle-tested guidance for server components, data fetching, caching, and more.",
-  "author": "Keza Labs",
+  "version": "0.2.0",
+  "description": "Framework-specific rules, skills, agents, and commands for Next.js 15+ App Router development. Get opinionated, battle-tested guidance for server components, data fetching, caching, and more.",
+  "author": {
+    "name": "Keza Labs",
+    "email": "hello@kezalabs.com"
+  },
   "publisher": "kezalabs",
-  "keywords": ["nextjs", "react", "app-router", "server-components", "typescript"],
+  "homepage": "https://kezalabs.com/products/nextjs-intelligence",
+  "logo": "assets/logo.svg",
+  "keywords": ["nextjs", "next16", "react", "app-router", "server-components", "typescript"],
   "repository": "https://github.com/kezalabs/nextjs-intelligence",
-  "license": "MIT"
+  "license": "MIT",
+  "agents": "agents/",
+  "commands": "commands/",
+  "hooks": "hooks/hooks.json",
+  "mcpServers": ".mcp.json"
 }

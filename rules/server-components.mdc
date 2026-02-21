@@ -3,7 +3,7 @@ description: Server vs Client Component rules, 'use client' directive, component
 alwaysApply: true
 ---
 
-# Server Components in Next.js 15
+# Server Components in Next.js 15+
 
 ## Default Behavior
 

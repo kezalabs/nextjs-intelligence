@@ -1,9 +1,9 @@
 ---
-description: Prisma and Drizzle ORM setup with Next.js 15, connection pooling, edge-compatible drivers, and server-only database access
+description: Prisma and Drizzle ORM setup with Next.js 15+, connection pooling, edge-compatible drivers, and server-only database access
 alwaysApply: false
 ---
 
-# Database with Prisma or Drizzle in Next.js 15
+# Database with Prisma or Drizzle in Next.js 15+
 
 ## Prisma Setup
 

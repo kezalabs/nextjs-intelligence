@@ -3,7 +3,7 @@ description: Error boundaries with error.tsx, global-error.tsx, not-found.tsx, r
 alwaysApply: false
 ---
 
-# Error Handling in Next.js 15
+# Error Handling in Next.js 15+
 
 ## Error Boundaries with `error.tsx`
 

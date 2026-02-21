@@ -1,9 +1,9 @@
 ---
-description: Core Next.js 15 App Router file conventions, route groups, parallel routes, and intercepting routes
+description: Core Next.js 15+ App Router file conventions, route groups, parallel routes, and intercepting routes
 alwaysApply: true
 ---
 
-# Next.js 15 App Router Conventions
+# Next.js 15+ App Router Conventions
 
 ## File Conventions
 
@@ -76,4 +76,4 @@ app/
 - Do NOT use `getServerSideProps`, `getStaticProps`, or `getInitialProps` -- these are Pages Router patterns.
 - Do NOT wrap the entire app in a client-side provider at the root layout. Instead, create a separate `providers.tsx` client component and use it inside the root layout.
 - Do NOT use `next/router` -- use `next/navigation` instead (`useRouter`, `usePathname`, `useSearchParams`).
-- Do NOT forget that `layout.tsx` receives `params` as a Promise in Next.js 15 -- always `await params`.
+- Do NOT forget that `layout.tsx` receives `params` as a Promise in Next.js 15+ -- always `await params`.

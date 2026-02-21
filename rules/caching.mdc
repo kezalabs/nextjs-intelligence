@@ -1,9 +1,9 @@
 ---
-description: Next.js 15 caching mechanisms -- request memoization, data cache, full route cache, router cache, revalidation strategies
+description: Next.js 15+ caching mechanisms -- request memoization, data cache, full route cache, router cache, revalidation strategies
 alwaysApply: false
 ---
 
-# Caching in Next.js 15
+# Caching in Next.js 15+
 
 ## The Four Caching Layers
 
@@ -35,10 +35,12 @@ export const getUser = cache(async (id: string) => {
 ### 2. Data Cache (Next.js)
 **Scope**: Persistent across requests and deployments
 **What it does**: Stores fetched data on the server, survives deployments.
-**Default in Next.js 15**: `fetch()` is NOT cached by default (changed from Next.js 14).
+**Default in Next.js 15+**: `fetch()` is NOT cached by default (changed from Next.js 14).
+
+> **Next.js 16:** Continues with the same no-cache-by-default behavior and further improves caching defaults for more predictable behavior.
 
 ```tsx
-// NOT cached (default in Next.js 15)
+// NOT cached (default in Next.js 15+)
 const data = await fetch('https://api.example.com/data')
 
 // Cached indefinitely
@@ -77,7 +79,7 @@ export default async function Page() {
 ### 4. Router Cache (Client-side)
 **Scope**: In-browser, per session
 **What it does**: Caches visited route RSC payloads in the browser for instant back/forward navigation.
-**Duration in Next.js 15**: Dynamic pages are NOT cached on the client (0 seconds). Static pages cache for 5 minutes.
+**Duration in Next.js 15+**: Dynamic pages are NOT cached on the client (0 seconds). Static pages cache for 5 minutes.
 
 ## Revalidation Strategies
 
@@ -158,7 +160,7 @@ const getCachedPosts = unstable_cache(
 
 ## Rules
 
-1. **Next.js 15 does NOT cache fetch by default** -- This is a change from Next.js 14. Opt in with `cache: 'force-cache'` or `next: { revalidate: N }`.
+1. **Next.js 15+ does NOT cache fetch by default** -- This is a change from Next.js 14. Opt in with `cache: 'force-cache'` or `next: { revalidate: N }`.
 2. **Use cache tags** for granular on-demand revalidation instead of revalidating entire paths.
 3. **Static routes are fully cached at build time** -- Use `generateStaticParams` for known dynamic paths.
 4. **Dynamic functions make a route dynamic** -- `cookies()`, `headers()`, `searchParams`, and uncached `fetch()`.
