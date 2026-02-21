@@ -25,7 +25,7 @@ export default async function PostsPage() {
 Next.js extends the native `fetch` with caching options:
 
 ```tsx
-// Cached (default in production) -- data is cached until manually revalidated
+// NOT cached by default in Next.js 15+ (changed from 14)
 const data = await fetch('https://api.example.com/data')
 
 // Time-based revalidation -- refetch after 3600 seconds

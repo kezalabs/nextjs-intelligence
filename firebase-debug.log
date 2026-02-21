@@ -1,2 +1,0 @@
-[debug] [2026-02-21T20:56:36.479Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
-[debug] [2026-02-21T20:56:36.481Z] > authorizing via signed-in user (elvis@digitalumuganda.com)

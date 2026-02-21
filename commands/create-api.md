@@ -180,9 +180,8 @@ type RouteContext = {
 // ─── GET (single item) ──────────────────────────────────────────────
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
+  const { id } = await params
   try {
-    const { id } = await params
-
     const item = await getItem(id)
     if (!item) {
       return apiError('NOT_FOUND', 'Resource not found', 404)
@@ -198,9 +197,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 // ─── PATCH (update) ─────────────────────────────────────────────────
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
+  const { id } = await params
   try {
-    const { id } = await params
-
     let body: unknown
     try {
       body = await request.json()
@@ -229,9 +227,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 // ─── DELETE ─────────────────────────────────────────────────────────
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
+  const { id } = await params
   try {
-    const { id } = await params
-
     const deleted = await deleteItem(id)
     if (!deleted) {
       return apiError('NOT_FOUND', 'Resource not found', 404)

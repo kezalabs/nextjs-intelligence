@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "nextjs-docs": {
+    "context7": {
       "command": "npx",
-      "args": ["-y", "@anthropic-ai/mcp-docs-server", "--url", "https://nextjs.org/docs"]
+      "args": ["-y", "@upstash/context7-mcp"]
     }
   }
 }

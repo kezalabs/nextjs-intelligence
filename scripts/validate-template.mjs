@@ -57,8 +57,8 @@ if (!existsSync(pluginJsonPath)) {
       error(`plugin.json version "${pluginJson.version}" is not valid semver (expected X.Y.Z)`)
     }
 
-    // Check for new component type paths
-    const componentPaths = ['agents', 'commands', 'hooks', 'mcpServers']
+    // Check for component type paths
+    const componentPaths = ['rules', 'skills', 'agents', 'commands', 'hooks', 'mcpServers']
     for (const field of componentPaths) {
       if (pluginJson[field]) {
         pass(`plugin.json has "${field}": "${pluginJson[field]}"`)

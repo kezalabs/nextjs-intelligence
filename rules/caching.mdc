@@ -142,9 +142,9 @@ export async function deletePost(slug: string) {
 }
 ```
 
-## `unstable_cache` for Non-Fetch Data
+## Caching Non-Fetch Data
 
-For database queries or other non-fetch operations:
+For database queries or other non-fetch operations, use `unstable_cache`:
 
 ```tsx
 import { unstable_cache } from 'next/cache'
@@ -157,6 +157,8 @@ const getCachedPosts = unstable_cache(
   { revalidate: 3600, tags: ['posts'] }
 )
 ```
+
+> **Note:** In newer Next.js versions, the `'use cache'` directive is becoming the recommended approach for caching non-fetch data. `unstable_cache` still works but may be deprecated in future releases.
 
 ## Rules
 

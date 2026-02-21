@@ -123,7 +123,7 @@ return new NextResponse(stream)
 
 ## Caching
 
-Route handlers with `GET` are cached by default when they do NOT read the request. To control caching:
+In Next.js 15+, GET route handlers are NOT cached by default (changed from Next.js 14). To control caching:
 
 ```tsx
 // Opt out of caching

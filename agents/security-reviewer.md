@@ -36,11 +36,12 @@ const apiKey = process.env.API_SECRET_KEY // Only accessible on the server
 **Check `next.config.ts`:**
 ```tsx
 // DANGEROUS: Exposes secret to client
-module.exports = {
+const nextConfig = {
   env: {
     DATABASE_URL: process.env.DATABASE_URL, // Gets inlined into client bundle!
   },
 }
+export default nextConfig
 
 // SAFE: Only NEXT_PUBLIC_ vars should be in env config
 // Keep DATABASE_URL as a server-only env var

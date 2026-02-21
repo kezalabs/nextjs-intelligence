@@ -125,7 +125,7 @@ The plugin includes an MCP (Model Context Protocol) server configuration for enh
 
 | Server | Description |
 |--------|-------------|
-| `nextjs-docs` | Fetches and provides Next.js documentation context via the Anthropic MCP docs server |
+| `context7` | Provides up-to-date documentation context for Next.js and other libraries via [Context7](https://github.com/upstash/context7) |
 
 To use MCP servers, ensure your Cursor setup supports MCP. The configuration is in `.mcp.json` at the project root.
 
@@ -189,7 +189,6 @@ nextjs-intelligence/
     logo.svg               # Plugin logo (placeholder)
   .mcp.json                # MCP server configuration
   CLAUDE.md                # Project instructions
-  TASKS.md                 # Task tracking
   README.md                # This file
   LICENSE                  # MIT License
 ```
