@@ -39,7 +39,9 @@ if (!existsSync(pluginJsonPath)) {
 } else {
   try {
     const pluginJson = JSON.parse(readFileSync(pluginJsonPath, 'utf-8'))
-    const requiredFields = ['name', 'displayName', 'version', 'description', 'author']
+    // Per Cursor docs: only "name" is required; others are optional but recommended
+    const requiredFields = ['name']
+    const recommendedFields = ['version', 'description', 'author']
 
     for (const field of requiredFields) {
       if (!pluginJson[field]) {
@@ -50,6 +52,22 @@ if (!existsSync(pluginJsonPath)) {
           : pluginJson[field]
         pass(`plugin.json has "${field}": ${display}`)
       }
+    }
+
+    for (const field of recommendedFields) {
+      if (!pluginJson[field]) {
+        warn(`plugin.json missing recommended field: ${field}`)
+      } else {
+        const display = typeof pluginJson[field] === 'object'
+          ? JSON.stringify(pluginJson[field])
+          : pluginJson[field]
+        pass(`plugin.json has "${field}": ${display}`)
+      }
+    }
+
+    // Validate name format (kebab-case, alphanumeric start/end)
+    if (pluginJson.name && !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(pluginJson.name)) {
+      error(`plugin.json name "${pluginJson.name}" must be kebab-case, starting and ending with alphanumeric`)
     }
 
     // Validate version format
@@ -167,6 +185,11 @@ if (!existsSync(skillsDir)) {
 
     if (!frontmatter.includes('name:')) {
       error(`skills/${dir}/SKILL.md: Missing "name" in frontmatter`)
+    } else {
+      const nameMatch = frontmatter.match(/name:\s*(.+)/)
+      if (nameMatch && !/^[a-z0-9][a-z0-9.-]*$/.test(nameMatch[1].trim())) {
+        error(`skills/${dir}/SKILL.md: name "${nameMatch[1].trim()}" must be lowercase kebab-case`)
+      }
     }
 
     if (!frontmatter.includes('description:')) {
@@ -217,6 +240,11 @@ if (!existsSync(agentsDir)) {
 
     if (!frontmatter.includes('name:')) {
       error(`agents/${file}: Missing "name" in frontmatter`)
+    } else {
+      const nameMatch = frontmatter.match(/name:\s*(.+)/)
+      if (nameMatch && !/^[a-z0-9][a-z0-9.-]*$/.test(nameMatch[1].trim())) {
+        error(`agents/${file}: name "${nameMatch[1].trim()}" must be lowercase kebab-case`)
+      }
     }
 
     if (!frontmatter.includes('description:')) {
@@ -267,6 +295,11 @@ if (!existsSync(commandsDir)) {
 
     if (!frontmatter.includes('name:')) {
       error(`commands/${file}: Missing "name" in frontmatter`)
+    } else {
+      const nameMatch = frontmatter.match(/name:\s*(.+)/)
+      if (nameMatch && !/^[a-z0-9][a-z0-9.-]*$/.test(nameMatch[1].trim())) {
+        error(`commands/${file}: name "${nameMatch[1].trim()}" must be lowercase kebab-case`)
+      }
     }
 
     if (!frontmatter.includes('description:')) {

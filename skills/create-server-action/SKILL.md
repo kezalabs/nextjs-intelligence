@@ -1,5 +1,5 @@
 ---
-name: Create Server Action
+name: create-server-action
 description: Create a Next.js 15+ server action with Zod validation, typed return values, error handling, and cache revalidation
 ---
 

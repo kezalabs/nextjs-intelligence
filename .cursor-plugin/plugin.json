@@ -1,13 +1,11 @@
 {
   "name": "nextjs-intelligence",
-  "displayName": "Next.js Intelligence",
   "version": "0.2.0",
   "description": "Framework-specific rules, skills, agents, and commands for Next.js 15+ App Router development. Get opinionated, battle-tested guidance for server components, data fetching, caching, and more.",
   "author": {
     "name": "Keza Labs",
     "email": "hello@kezalabs.com"
   },
-  "publisher": "kezalabs",
   "homepage": "https://kezalabs.com/products/nextjs-intelligence",
   "logo": "assets/logo.svg",
   "keywords": ["nextjs", "next15", "next16", "react", "app-router", "server-components", "typescript", "tailwind", "cursor-plugin"],

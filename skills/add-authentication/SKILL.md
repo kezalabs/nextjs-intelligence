@@ -1,5 +1,5 @@
 ---
-name: Add Authentication
+name: add-authentication
 description: Integrate NextAuth.js v5 or Clerk into a Next.js 15+ project with middleware protection, session access, and login/logout flows
 ---
 

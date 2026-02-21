@@ -1,5 +1,5 @@
 ---
-name: Migration Assistant
+name: migration-assistant
 description: Specialized agent for migrating Next.js applications from Pages Router to App Router, handling getServerSideProps/getStaticProps conversion, layout migration, API route updates, and router hook changes.
 ---
 

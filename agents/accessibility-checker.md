@@ -1,5 +1,5 @@
 ---
-name: Accessibility Checker
+name: accessibility-checker
 description: Reviews Next.js applications for accessibility (a11y) issues including heading hierarchy, image alt text, form labels, ARIA attributes, keyboard navigation, color contrast in Tailwind classes, semantic HTML, and focus management.
 ---
 

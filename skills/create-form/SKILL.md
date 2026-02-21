@@ -1,5 +1,5 @@
 ---
-name: Create Form
+name: create-form
 description: Build a Next.js 15+ form with server action, useActionState, progressive enhancement, validation feedback, and pending states
 ---
 

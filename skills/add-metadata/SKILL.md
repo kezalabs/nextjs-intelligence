@@ -1,5 +1,5 @@
 ---
-name: Add Metadata
+name: add-metadata
 description: Add comprehensive SEO metadata, Open Graph tags, Twitter cards, structured data, and file-based metadata to Next.js 15+ pages
 ---
 

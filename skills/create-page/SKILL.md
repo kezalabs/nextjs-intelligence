@@ -1,5 +1,5 @@
 ---
-name: Create Page
+name: create-page
 description: Scaffold a new Next.js 15+ App Router page with page.tsx, loading.tsx, error.tsx, and generateMetadata
 ---
 

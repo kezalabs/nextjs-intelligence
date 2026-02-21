@@ -1,5 +1,5 @@
 ---
-name: Setup Database
+name: setup-database
 description: Configure Prisma or Drizzle ORM with connection pooling, schema definition, migrations, and server-only data access in Next.js 15+
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: Optimize Performance
+name: optimize-performance
 description: Audit and improve Next.js 15+ app performance with bundle analysis, image optimization, code splitting, caching, and Core Web Vitals
 ---
 

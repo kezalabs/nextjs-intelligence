@@ -1,5 +1,5 @@
 ---
-name: Migrate Pages to App Router
+name: migrate-pages-to-app
 description: Step-by-step migration from Next.js Pages Router to App Router, covering routing, data fetching, layouts, and API routes
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: Security Reviewer
+name: security-reviewer
 description: Reviews Next.js applications for security vulnerabilities including exposed secrets, unvalidated server actions, missing authentication checks, XSS risks, CORS misconfigurations, and CSRF protection gaps.
 ---
 

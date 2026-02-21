@@ -1,5 +1,5 @@
 ---
-name: Create API Route
+name: create-api-route
 description: Scaffold a Next.js 15+ route handler with proper typing, error handling, input validation, and CORS support
 ---
 

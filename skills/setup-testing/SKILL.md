@@ -1,5 +1,5 @@
 ---
-name: Setup Testing
+name: setup-testing
 description: Configure Vitest for unit/integration tests and Playwright for E2E tests in a Next.js 15+ App Router project
 ---
 

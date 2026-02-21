@@ -1,5 +1,5 @@
 ---
-name: Performance Auditor
+name: performance-auditor
 description: Audits Next.js App Router applications for performance issues, identifying unoptimized images, unnecessary client components, missing Suspense boundaries, sequential data fetching, bundle size problems, and caching misconfigurations.
 ---
 

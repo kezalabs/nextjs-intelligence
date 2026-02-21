@@ -1,5 +1,5 @@
 ---
-name: API Designer
+name: api-designer
 description: Reviews and designs Next.js App Router API route handlers, checking HTTP method usage, error response consistency, input validation, rate limiting, authentication, and REST API design patterns.
 ---
 
